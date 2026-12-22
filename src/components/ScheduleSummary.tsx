@@ -253,7 +253,12 @@ export function ScheduleSummary({
       <div className="ios-scroll flex-1 overflow-y-auto px-4 pb-safe pt-3">
         {/* Native iOS Large Title Navigation Header */}
         <header className="px-1 pb-4 pt-1">
-          <h1 className='-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif text-[24px] font-bold leading-[1.12] tracking-[-0.03em]'>
+          <h1
+            className="text-[24px] font-bold leading-[1.12] tracking-[-0.03em]"
+            style={{
+              fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+            }}
+          >
             Sleep Schedule
           </h1>
           <p

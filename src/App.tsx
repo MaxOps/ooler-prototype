@@ -476,13 +476,6 @@ export default function App() {
             )}
           </div>
 
-          {/* Desktop Home Indicator */}
-          <div
-            className="hidden sm:block"
-            style={{ backgroundColor: sheetOpen ? 'var(--ios-bg)' : 'var(--ios-grouped-bg)' }}
-          >
-            <IOSHomeIndicator isDark={isDark} />
-          </div>
         </div>
       </main>
     </div>
