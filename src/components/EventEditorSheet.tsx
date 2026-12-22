@@ -212,13 +212,13 @@ export function EventEditorSheet({
               <div className="flex items-end justify-between">
                 <div className="flex items-start leading-none tabular-nums">
                   <span
-                    className="text-[54px] font-bold tracking-[-0.04em] transition-colors duration-200"
+                    className="text-[44px] font-bold tracking-[-0.04em] transition-colors duration-200"
                     style={{ color: theme.stroke }}
                   >
                     {activeTemp}
                   </span>
                   <span
-                    className="mt-1.5 ml-0.5 text-[28px] font-semibold"
+                    className="mt-1.5 ml-0.5 text-[24px] font-semibold"
                     style={{ color: theme.stroke }}
                   >
                     °F
