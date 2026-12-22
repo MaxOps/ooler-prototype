@@ -25,11 +25,16 @@ export const MAX_TEMP = 115;
 export const MAX_EVENTS = 4;
 
 export const DEFAULT_SCHEDULE: PersistedSchedule = {
-  bed: 70,
-  warm: false,
-  events: [],
+  bed: 74,
+  warm: true,
+  events: [
+    { id: 1, min: 705, temp: 71 }, // 11:45 PM
+    { id: 2, min: 825, temp: 68 }, // 1:45 AM
+    { id: 3, min: 945, temp: 74 }, // 3:45 AM
+    { id: 4, min: 1055, temp: 82 }, // 5:35 AM
+  ],
   days: [true, true, true, true, true, false, false], // Sun–Sat; Mon–Fri active
-  nextId: 1,
+  nextId: 5,
 };
 
 export const DAY_NAMES = [

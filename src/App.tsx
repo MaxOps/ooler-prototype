@@ -54,12 +54,14 @@ export default function App() {
 
   // Editor draft state
   const [editingBedtime, setEditingBedtime] = useState<boolean>(false);
-  const [selId, setSelId] = useState<number | null>(null);
+  const [selId, setSelId] = useState<number | null>(() =>
+    initial.events.length > 0 ? initial.events[0].id : null
+  );
   const [draftTime, setDraftTime] = useState<number>(() =>
-    initial.events.length === 0 ? 750 : findFreeTime(initial.events)
+    initial.events.length > 0 ? initial.events[0].min : 750
   );
   const [draftTemp, setDraftTemp] = useState<number | null>(() =>
-    initial.events.length === 0 ? 65 : null
+    initial.events.length > 0 ? initial.events[0].temp : 65
   );
 
   // Subtle floating iOS toast / undo banner
@@ -279,9 +281,10 @@ export default function App() {
     setDays(DEFAULT_SCHEDULE.days);
     setNextId(DEFAULT_SCHEDULE.nextId);
     setEditingBedtime(false);
-    setSelId(null);
-    setDraftTime(750);
-    setDraftTemp(65);
+    const firstDefault = DEFAULT_SCHEDULE.events[0];
+    setSelId(firstDefault ? firstDefault.id : null);
+    setDraftTime(firstDefault ? firstDefault.min : 750);
+    setDraftTemp(firstDefault ? firstDefault.temp : 65);
     setSheetOpen(true);
     saveScheduleToStorage(DEFAULT_SCHEDULE);
     showToast('Reset to default');

@@ -291,7 +291,7 @@ export function IOSSlider({
           }}
           min={BEDTIME_MIN}
           max={WAKE_MIN}
-          step={STEP_MIN}
+          step={(value - BEDTIME_MIN) % STEP_MIN === 0 ? STEP_MIN : 5}
           value={value}
           onChange={handleRangeChange}
           onPointerDown={() => {
