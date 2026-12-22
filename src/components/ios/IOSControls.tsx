@@ -503,11 +503,11 @@ export function IOSWheelPicker({
 
       {/* Centered UIPickerView Selection Band */}
       <div
-        className="pointer-events-none absolute inset-x-0 z-20 flex h-[48px] items-center justify-between rounded-[12px] px-4"
+        className="pointer-events-none absolute inset-x-0 z-20 flex h-[48px] items-center justify-between px-4"
         style={{
           top: (WHEEL_HEIGHT - 48) / 2,
-          backgroundColor: 'var(--ios-fill-secondary)',
-          boxShadow: 'inset 0 0 0 0.5px var(--ios-separator)',
+          borderTop: '1px solid var(--ios-separator)',
+          borderBottom: '1px solid var(--ios-separator)',
         }}
       >
         <div className="flex w-[92px] items-baseline gap-0.5 tabular-nums">
