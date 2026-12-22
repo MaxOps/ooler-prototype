@@ -26,11 +26,6 @@ export function IOSStatusBar({ isDark }: { isDark: boolean }) {
       <span className="text-[15px] font-semibold tracking-[-0.02em] tabular-nums">
         9:41
       </span>
-      {/* Dynamic Island */}
-      <div
-        className="absolute left-1/2 top-[11px] h-[34px] w-[118px] -translate-x-1/2 rounded-full bg-black"
-        style={{ boxShadow: isDark ? 'inset 0 0 0 0.5px rgba(255,255,255,0.08)' : undefined }}
-      />
       <div className="flex items-center gap-[6px]">
         {/* Cellular signal */}
         <svg width="17" height="12" viewBox="0 0 17 12" fill={fg}>
