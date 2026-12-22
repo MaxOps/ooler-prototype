@@ -1,0 +1,338 @@
+import React, { useId, useMemo, useRef, useState } from 'react';
+import { BEDTIME_MIN, SleepEvent, WAKE_MIN } from '../types/schedule';
+import {
+  buildCurveGeometry,
+  formatTime,
+  getThermalTheme,
+  snapToFreeTime,
+  triggerHaptic,
+} from '../utils/schedule';
+
+interface CurveChartProps {
+  bed: number;
+  shown: SleepEvent[];
+  activeId: number | null;
+  activeMin: number;
+  activeTemp: number;
+  warmWake: boolean;
+  isDark: boolean;
+  compact?: boolean;
+  onSelectEvent?: (id: number) => void;
+  onDragActive?: (min: number, temp: number) => void;
+}
+
+export function CurveChart({
+  bed,
+  shown,
+  activeId,
+  activeMin,
+  activeTemp,
+  warmWake,
+  isDark,
+  compact = false,
+  onSelectEvent,
+  onDragActive,
+}: CurveChartProps) {
+  const gradId = useId();
+  const baseGradId = useId();
+  const clipId = useId();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const width = 393;
+  const height = compact ? 116 : 168;
+  const padX = compact ? 18 : 24;
+  const padTop = compact ? 18 : 24;
+  const padBottom = compact ? 22 : 24;
+
+  const theme = useMemo(() => getThermalTheme(activeTemp, isDark), [activeTemp, isDark]);
+
+  const geo = useMemo(
+    () =>
+      buildCurveGeometry({
+        width,
+        height,
+        padX,
+        padTop,
+        padBottom,
+        bed,
+        shown,
+        activeId,
+        activeMin,
+        warmWake,
+      }),
+    [width, height, padX, padTop, padBottom, bed, shown, activeId, activeMin, warmWake]
+  );
+
+  const others = useMemo(
+    () =>
+      geo.eventCoords.filter(
+        (c) => Math.abs(c.min - activeMin) > 0.5 || c.id !== activeId
+      ),
+    [geo.eventCoords, activeMin, activeId]
+  );
+
+  const updateFromPointer = (clientX: number, clientY: number) => {
+    if (!onDragActive || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * width;
+    const y = ((clientY - rect.top) / rect.height) * height;
+    const rawMin = geo.minForX(x);
+    const otherEvents = shown.filter(
+      (e) => !(e.id === activeId && Math.abs(e.min - activeMin) < 0.5)
+    );
+    const snappedMin = snapToFreeTime(rawMin, otherEvents, 0);
+    const nextTemp = geo.tempForY(y);
+    if (snappedMin !== null) {
+      if (snappedMin !== activeMin || nextTemp !== activeTemp) {
+        triggerHaptic(3);
+        onDragActive(snappedMin, nextTemp);
+      }
+    }
+  };
+
+  return (
+    <div className={compact ? 'relative w-full' : 'relative w-full select-none'}>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${width} ${height}`}
+        className={`block w-full overflow-visible ${dragging ? 'cursor-grabbing' : ''}`}
+        role="img"
+        aria-label={`Overnight temperature schedule from ${formatTime(BEDTIME_MIN)} at ${bed} degrees to ${formatTime(WAKE_MIN)}`}
+        onPointerMove={(e) => {
+          if (dragging) updateFromPointer(e.clientX, e.clientY);
+        }}
+        onPointerUp={() => setDragging(false)}
+        onPointerCancel={() => setDragging(false)}
+      >
+        <defs>
+          <linearGradient id={baseGradId} x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="0"
+              stopColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.07)'}
+            />
+            <stop offset="1" stopColor="transparent" />
+          </linearGradient>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={theme.fillTop} />
+            <stop offset="1" stopColor="transparent" />
+          </linearGradient>
+          <clipPath id={clipId}>
+            <rect x={geo.selX} y={0} width={Math.max(0, width - geo.selX)} height={height} />
+          </clipPath>
+        </defs>
+
+        {/* Subtle horizontal temperature gridlines */}
+        {geo.gridTemps.map((g) => (
+          <g key={g.temp}>
+            <line
+              x1={compact ? padX : 0}
+              x2={compact ? width - padX : width}
+              y1={g.y}
+              y2={g.y}
+              stroke="var(--ios-separator)"
+              strokeWidth="0.75"
+              strokeDasharray={compact ? '2 3' : undefined}
+              opacity={compact ? 0.5 : 0.45}
+            />
+            {!compact && (
+              <text
+                x={8}
+                y={g.y - 4}
+                fontSize="10"
+                fill="var(--ios-label-tertiary)"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
+                {g.temp}°
+              </text>
+            )}
+          </g>
+        ))}
+
+        {/* Vertical bedtime and wake guide rules */}
+        <line
+          x1={padX}
+          x2={padX}
+          y1={compact ? 8 : 0}
+          y2={height}
+          stroke="var(--ios-separator)"
+          strokeWidth="0.75"
+          opacity={0.5}
+        />
+        <line
+          x1={width - padX}
+          x2={width - padX}
+          y1={compact ? 8 : 0}
+          y2={height}
+          stroke="var(--ios-separator)"
+          strokeWidth="0.75"
+          opacity={0.5}
+        />
+
+        {/* Subtle overall area fill */}
+        <path d={geo.area} fill={`url(#${baseGradId})`} />
+
+        {/* Highlighted forward thermal zone from active event to Wake */}
+        {!compact && (
+          <>
+            <path d={geo.shadeArea} fill={`url(#${gradId})`} />
+            <line
+              x1={geo.selX}
+              x2={geo.selX}
+              y1={geo.selY}
+              y2={height}
+              stroke={theme.stroke}
+              strokeWidth="1"
+              strokeDasharray="3 3"
+              opacity={0.45}
+            />
+          </>
+        )}
+
+        {/* Full smooth curve stroke */}
+        <path
+          d={geo.line}
+          fill="none"
+          stroke={compact ? theme.stroke : 'var(--ios-label-tertiary)'}
+          strokeWidth={compact ? '2.2' : '1.75'}
+          strokeLinecap="round"
+        />
+
+        {/* Colored active curve overlay for editor mode */}
+        {!compact && (
+          <path
+            d={geo.line}
+            fill="none"
+            stroke={theme.stroke}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            clipPath={`url(#${clipId})`}
+          />
+        )}
+
+        {/* Bedtime anchor marker */}
+        <circle
+          cx={padX}
+          cy={geo.bedY}
+          r={compact ? 3.5 : 4}
+          fill="var(--ios-grouped-card)"
+          stroke="var(--ios-label-secondary)"
+          strokeWidth="1.75"
+        />
+
+        {/* Non-active event dots (clickable!) */}
+        {others.map((pt) => (
+          <g
+            key={`${pt.id}-${pt.min}`}
+            className={onSelectEvent ? 'cursor-pointer' : undefined}
+            onClick={() => {
+              if (onSelectEvent && pt.id !== null) {
+                triggerHaptic(6);
+                onSelectEvent(pt.id);
+              }
+            }}
+          >
+            <circle cx={pt.x} cy={pt.y} r="18" fill="transparent" />
+            <circle
+              cx={pt.x}
+              cy={pt.y}
+              r={compact ? 4.5 : 5}
+              fill={compact ? getThermalTheme(pt.temp, isDark).stroke : 'var(--ios-label)'}
+              stroke="var(--ios-bg)"
+              strokeWidth="2"
+            />
+            {compact && (
+              <text
+                x={pt.x}
+                y={Math.max(11, pt.y - 9)}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="600"
+                fill="var(--ios-label-secondary)"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
+                {pt.temp}°
+              </text>
+            )}
+          </g>
+        ))}
+
+        {/* Active draggable node in editor mode */}
+        {!compact && (
+          <g
+            className={onDragActive ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : undefined}
+            style={{ touchAction: 'none' }}
+            onPointerDown={(e) => {
+              if (!onDragActive) return;
+              e.stopPropagation();
+              (e.currentTarget as SVGGElement).setPointerCapture(e.pointerId);
+              setDragging(true);
+            }}
+            onPointerMove={(e) => {
+              if (!dragging) return;
+              e.stopPropagation();
+              updateFromPointer(e.clientX, e.clientY);
+            }}
+            onPointerUp={(e) => {
+              if (!dragging) return;
+              e.stopPropagation();
+              setDragging(false);
+            }}
+          >
+            {/* Large invisible HIG hit target */}
+            <circle cx={geo.selX} cy={geo.selY} r="24" fill="transparent" />
+            {/* Soft thermal halo */}
+            <circle
+              cx={geo.selX}
+              cy={geo.selY}
+              r={dragging ? 20 : 16}
+              fill={theme.stroke}
+              opacity={dragging ? 0.22 : 0.14}
+              style={{ transition: 'r 150ms ease, opacity 150ms ease' }}
+            />
+            {/* Crisp white iOS knob */}
+            <circle
+              cx={geo.selX}
+              cy={geo.selY}
+              r={dragging ? 11.5 : 10}
+              fill="#ffffff"
+              stroke={theme.stroke}
+              strokeWidth="3"
+              style={{
+                filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.18))',
+                transition: 'r 150ms ease',
+              }}
+            />
+          </g>
+        )}
+
+        {/* Compact axis labels */}
+        {compact && (
+          <>
+            <text
+              x={padX}
+              y={height - 4}
+              fontSize="10"
+              fontWeight="500"
+              fill="var(--ios-label-secondary)"
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+              10:30 PM · {bed}°
+            </text>
+            <text
+              x={width - padX}
+              y={height - 4}
+              textAnchor="end"
+              fontSize="10"
+              fontWeight="500"
+              fill="var(--ios-label-secondary)"
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+              {warmWake ? 'Warm Awake' : 'Off'} · 6:00 AM
+            </text>
+          </>
+        )}
+      </svg>
+    </div>
+  );
+}

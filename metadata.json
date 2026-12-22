@@ -1,0 +1,6 @@
+{
+  "name": "Sleep Schedule",
+  "description": "An interactive iOS sleep thermostat schedule prototype following Apple Human Interface Guidelines.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
