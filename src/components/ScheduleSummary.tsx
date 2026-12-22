@@ -483,10 +483,11 @@ export function ScheduleSummary({
                   triggerHaptic(5);
                   onToggleDay(i);
                 }}
-                className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[15px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ios-grouped-card)]"
+                className="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full text-[15px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ios-grouped-card)]"
                 style={{
-                  backgroundColor: on ? 'var(--ios-blue)' : 'var(--ios-fill-secondary)',
-                  color: on ? '#ffffff' : 'var(--ios-label-secondary)',
+                  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+                  backgroundColor: on ? 'var(--ios-label)' : 'var(--ios-fill-secondary)',
+                  color: on ? 'var(--ios-bg)' : 'var(--ios-label-secondary)',
                 }}
               >
                 {DAY_LETTER[i]}

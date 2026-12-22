@@ -183,26 +183,14 @@ export function EventEditorSheet({
             className="flex h-[44px] min-w-[68px] cursor-pointer items-center justify-start whitespace-nowrap text-[17px] font-normal transition-opacity active:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] rounded-[8px]"
             style={{ color: 'var(--ios-blue)' }}
           >
-            Cancel
+            Back
           </button>
 
           <span className="truncate px-2 text-[17px] font-semibold tracking-[-0.02em]">
             {isBedtime ? 'Bedtime' : isNew ? 'New Event' : `Event ${eventNumber}`}
           </span>
 
-          <div className="flex min-w-[68px] items-center justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(6);
-                onClose();
-              }}
-              className="flex h-[44px] cursor-pointer items-center whitespace-nowrap text-[17px] font-semibold transition-opacity active:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] rounded-[8px]"
-              style={{ color: 'var(--ios-blue)' }}
-            >
-              Done
-            </button>
-          </div>
+          <div className="flex min-w-[68px] items-center justify-end" />
         </nav>
 
         {/* Scroll-safe editor body (fits comfortably without scrolling on 390×844) */}
