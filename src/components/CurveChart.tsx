@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
-import { BEDTIME_MIN, SleepEvent, WAKE_MIN } from '../types/schedule';
+import { BEDTIME_MIN, MAX_TEMP, SleepEvent, WAKE_MIN } from '../types/schedule';
 import {
   buildCurveGeometry,
   formatTime,
@@ -37,6 +37,7 @@ export function CurveChart({
 }: CurveChartProps) {
   const gradId = useId();
   const baseGradId = useId();
+  const strokeGradId = useId();
   const clipId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -78,6 +79,73 @@ export function CurveChart({
 
   const activeX = activeIsBedtime ? padX : geo.selX;
   const activeY = activeIsBedtime ? geo.bedY : geo.selY;
+
+  const strokeStops = useMemo(() => {
+    if (compact) {
+      const startOffset = Math.min(1, Math.max(0, padX / width));
+      const allEvents = [...geo.eventCoords].sort((a, b) => a.min - b.min);
+      const bedColor = getThermalTheme(bed, isDark).stroke;
+      const stops: Array<{ offset: number; color: string }> = [
+        { offset: 0, color: bedColor },
+        { offset: startOffset, color: bedColor },
+      ];
+
+      for (const pt of allEvents) {
+        stops.push({
+          offset: Math.min(1, Math.max(startOffset, pt.x / width)),
+          color: getThermalTheme(pt.temp, isDark).stroke,
+        });
+      }
+
+      const lastTemp = allEvents.length ? allEvents[allEvents.length - 1].temp : bed;
+      const endTemp = warmWake ? Math.min(MAX_TEMP, Math.max(lastTemp, 78)) : lastTemp;
+      stops.push({
+        offset: 1,
+        color: getThermalTheme(endTemp, isDark).stroke,
+      });
+
+      return stops;
+    }
+
+    const startMin = activeIsBedtime ? BEDTIME_MIN : activeMin;
+    const startOffset = Math.min(1, Math.max(0, activeX / width));
+    const following = [...geo.eventCoords]
+      .filter((pt) => pt.min > startMin + 0.5)
+      .sort((a, b) => a.min - b.min);
+
+    const stops: Array<{ offset: number; color: string }> = [
+      { offset: startOffset, color: theme.stroke },
+    ];
+
+    for (const pt of following) {
+      stops.push({
+        offset: Math.min(1, Math.max(startOffset, pt.x / width)),
+        color: getThermalTheme(pt.temp, isDark).stroke,
+      });
+    }
+
+    const lastTemp = following.length ? following[following.length - 1].temp : activeTemp;
+    const endTemp = warmWake ? Math.min(MAX_TEMP, Math.max(lastTemp, 78)) : lastTemp;
+    stops.push({
+      offset: 1,
+      color: getThermalTheme(endTemp, isDark).stroke,
+    });
+
+    return stops;
+  }, [
+    compact,
+    padX,
+    bed,
+    activeIsBedtime,
+    activeMin,
+    activeX,
+    activeTemp,
+    geo.eventCoords,
+    isDark,
+    theme.stroke,
+    warmWake,
+    width,
+  ]);
 
   const updateFromPointer = (clientX: number, clientY: number) => {
     if (!onDragActive || !svgRef.current) return;
@@ -130,6 +198,22 @@ export function CurveChart({
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={theme.fillTop} />
             <stop offset="1" stopColor="transparent" />
+          </linearGradient>
+          <linearGradient
+            id={strokeGradId}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2={width}
+            y2="0"
+          >
+            {strokeStops.map((s, i) => (
+              <stop
+                key={`${i}-${s.offset.toFixed(4)}`}
+                offset={s.offset}
+                stopColor={s.color}
+              />
+            ))}
           </linearGradient>
           <clipPath id={clipId}>
             <rect x={activeX} y={0} width={Math.max(0, width - activeX)} height={height} />
@@ -211,7 +295,7 @@ export function CurveChart({
         <path
           d={geo.line}
           fill="none"
-          stroke={compact ? theme.stroke : 'var(--ios-label-tertiary)'}
+          stroke={compact ? `url(#${strokeGradId})` : 'var(--ios-label-tertiary)'}
           strokeWidth={compact ? '2.2' : '1.75'}
           strokeLinecap="round"
         />
@@ -221,7 +305,7 @@ export function CurveChart({
           <path
             d={geo.line}
             fill="none"
-            stroke={theme.stroke}
+            stroke={`url(#${strokeGradId})`}
             strokeWidth="2.5"
             strokeLinecap="round"
             clipPath={`url(#${clipId})`}
