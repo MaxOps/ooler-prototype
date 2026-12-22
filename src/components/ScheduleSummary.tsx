@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, ChevronRight, Moon, Plus, Sunrise } from 'lucide-react';
+import { ChevronRight, Moon, Plus, Sunrise } from 'lucide-react';
 import {
   DAY_LETTER,
   DAY_NAMES,
@@ -22,7 +22,6 @@ interface ScheduleSummaryProps {
   warm: boolean;
   events: SleepEvent[];
   days: boolean[];
-  saved: boolean;
   isDark: boolean;
   onToggleWarm: (nextWarm: boolean) => void;
   onToggleDay: (index: number) => void;
@@ -30,7 +29,6 @@ interface ScheduleSummaryProps {
   onOpenEvent: (ev: SleepEvent) => void;
   onAddEvent: () => void;
   onRemoveEvent: (ev: SleepEvent) => void;
-  onSave: () => void;
 }
 
 const REVEAL_WIDTH = 80;
@@ -233,7 +231,6 @@ export function ScheduleSummary({
   warm,
   events,
   days,
-  saved,
   isDark,
   onToggleWarm,
   onToggleDay,
@@ -241,7 +238,6 @@ export function ScheduleSummary({
   onOpenEvent,
   onAddEvent,
   onRemoveEvent,
-  onSave,
 }: ScheduleSummaryProps) {
   const [openSwipeId, setOpenSwipeId] = useState<number | null>(null);
   const canAdd = events.length < MAX_EVENTS;
@@ -254,7 +250,7 @@ export function ScheduleSummary({
       style={{ backgroundColor: 'var(--ios-grouped-bg)', color: 'var(--ios-label)' }}
     >
       {/* Scrollable Inset Grouped Content */}
-      <div className="ios-scroll flex-1 overflow-y-auto px-4 pb-6 pt-3">
+      <div className="ios-scroll flex-1 overflow-y-auto px-4 pb-safe pt-3">
         {/* Native iOS Large Title Navigation Header */}
         <header className="px-1 pb-4 pt-1">
           <h1 className="text-[32px] font-bold leading-[1.12] tracking-[-0.03em]">
@@ -498,37 +494,6 @@ export function ScheduleSummary({
             ))}
           </div>
         </section>
-      </div>
-
-      {/* Pinned Primary Action CTA (matches HIG bottom thumb zone) */}
-      <div
-        className="shrink-0 px-4 pt-2 pb-safe"
-        style={{
-          background:
-            'linear-gradient(to top, var(--ios-grouped-bg) 78%, transparent 100%)',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic(10);
-            onSave();
-          }}
-          className="flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] text-[17px] font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ios-grouped-bg)]"
-          style={{
-            backgroundColor: saved ? 'var(--ios-fill)' : 'var(--ios-blue)',
-            color: saved ? 'var(--ios-label)' : '#ffffff',
-          }}
-        >
-          {saved ? (
-            <>
-              <Check className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
-              <span>Schedule Saved</span>
-            </>
-          ) : (
-            <span>Save Schedule</span>
-          )}
-        </button>
       </div>
     </div>
   );

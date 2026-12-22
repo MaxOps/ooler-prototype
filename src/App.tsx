@@ -51,7 +51,6 @@ export default function App() {
   const [events, setEvents] = useState<SleepEvent[]>(initial.events);
   const [days, setDays] = useState<boolean[]>(initial.days);
   const [nextId, setNextId] = useState<number>(initial.nextId);
-  const [saved, setSaved] = useState<boolean>(false);
 
   // Editor draft state
   const [editingBedtime, setEditingBedtime] = useState<boolean>(false);
@@ -81,6 +80,11 @@ export default function App() {
       // ignore
     }
   }, [isDark]);
+
+  // Auto-save schedule changes
+  useEffect(() => {
+    saveScheduleToStorage({ bed, warm, events, days, nextId });
+  }, [bed, warm, events, days, nextId]);
 
   // Clean up toast timer on unmount
   useEffect(() => {
@@ -188,7 +192,6 @@ export default function App() {
         setSelId(null);
         setDraftTemp(null);
       }
-      setSaved(false);
       showToast('Event removed', ev);
     },
     [selId, showToast]
@@ -199,7 +202,6 @@ export default function App() {
       if (!hasChanges) return;
       setBed(shownTemp);
       setDraftTemp(shownTemp);
-      setSaved(false);
       showToast(`Updated · ${shownTemp}°F`);
       return;
     }
@@ -211,14 +213,12 @@ export default function App() {
       setSelId(newEvent.id);
       setDraftTemp(newEvent.temp);
       setNextId((n) => n + 1);
-      setSaved(false);
       showToast(`Added · ${shownTemp}°F`);
     } else if (hasChanges) {
       const updated: SleepEvent = { id: selectedEvent.id, min: draftTime, temp: shownTemp };
       const nextEvents = [...others, updated].sort((a, b) => a.min - b.min);
       setEvents(nextEvents);
       setDraftTemp(updated.temp);
-      setSaved(false);
       showToast(`Updated · ${shownTemp}°F`);
     } else {
       handleRemoveFromList(selectedEvent);
@@ -243,7 +243,6 @@ export default function App() {
         if (prev.length >= MAX_EVENTS || prev.some((e) => e.id === ev.id)) return prev;
         return [...prev, ev].sort((a, b) => a.min - b.min);
       });
-      setSaved(false);
       setToast(null);
       triggerHaptic(6);
     },
@@ -272,12 +271,6 @@ export default function App() {
     setSheetOpen(false);
   }, [editingBedtime, bed, selectedEvent]);
 
-  const handleSave = useCallback(() => {
-    saveScheduleToStorage({ bed, warm, events, days, nextId });
-    setSaved(true);
-    showToast('Schedule saved');
-  }, [bed, warm, events, days, nextId, showToast]);
-
   const handleResetPrototype = useCallback(() => {
     triggerHaptic(8);
     setBed(DEFAULT_SCHEDULE.bed);
@@ -285,7 +278,6 @@ export default function App() {
     setEvents(DEFAULT_SCHEDULE.events);
     setDays(DEFAULT_SCHEDULE.days);
     setNextId(DEFAULT_SCHEDULE.nextId);
-    setSaved(false);
     setEditingBedtime(false);
     setSelId(null);
     setDraftTime(750);
@@ -360,7 +352,7 @@ export default function App() {
       <main
         className="relative flex h-[100dvh] w-full flex-col overflow-hidden sm:h-[852px] sm:w-[393px] sm:rounded-[52px]"
         style={{
-          backgroundColor: isDark ? '#000000' : '#f2f2f7',
+          backgroundColor: isDark ? '#000000' : '#ffffff',
           boxShadow: undefined,
         }}
       >
@@ -379,7 +371,7 @@ export default function App() {
         <div
           className="relative flex h-full w-full flex-col overflow-hidden sm:m-[11px] sm:h-[830px] sm:w-[371px] sm:rounded-[41px]"
           style={{
-            backgroundColor: isDark ? '#000000' : '#f2f2f7',
+            backgroundColor: isDark ? '#000000' : '#ffffff',
           }}
         >
           {/* Desktop Status Bar */}
@@ -415,21 +407,17 @@ export default function App() {
                 warm={warm}
                 events={events}
                 days={days}
-                saved={saved}
                 isDark={isDark}
                 onToggleWarm={(nextWarm) => {
                   setWarm(nextWarm);
-                  setSaved(false);
                 }}
                 onToggleDay={(index) => {
                   setDays((prev) => prev.map((d, j) => (j === index ? !d : d)));
-                  setSaved(false);
                 }}
                 onOpenBedtime={openEditorForBedtime}
                 onOpenEvent={openEditorForEvent}
                 onAddEvent={openEditorForNew}
                 onRemoveEvent={handleRemoveFromList}
-                onSave={handleSave}
               />
             </div>
 
