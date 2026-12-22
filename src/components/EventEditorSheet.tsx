@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { MAX_EVENTS, SleepEvent } from '../types/schedule';
 import {
   formatTime,
@@ -82,7 +82,7 @@ export function EventEditorSheet({
 
   const isNew = !isBedtime && selectedEvent === null;
   const canStartNew = !isNew && totalEvents < MAX_EVENTS;
-  const actionLabel = isNew ? 'Add' : hasChanges ? 'Update' : 'Remove';
+  const actionLabel = isNew ? 'Add' : hasChanges ? 'Update' : 'Delete event';
   const actionTone: 'primary' | 'destructive' = !isNew && !hasChanges ? 'destructive' : 'primary';
 
   const handleGrabPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -137,7 +137,13 @@ export function EventEditorSheet({
       <div
         role="dialog"
         aria-modal={open}
-        aria-label={isBedtime ? 'Edit Bedtime' : isNew ? 'New sleep event' : `Edit Event ${eventNumber}`}
+        aria-label={
+          isBedtime
+            ? 'Edit Bedtime'
+            : isNew
+              ? 'New sleep event'
+              : `Edit Event ${eventNumber}`
+        }
         className={`relative z-10 flex h-[92%] max-h-[768px] flex-col overflow-hidden rounded-t-[26px] ${
           isDraggingSheetRef.current ? '' : 'ios-sheet-transition'
         }`}
@@ -164,7 +170,10 @@ export function EventEditorSheet({
         </div>
 
         {/* Standard iOS Sheet Navigation Bar */}
-        <nav className="flex h-[44px] shrink-0 items-center justify-between px-4">
+        <nav
+          className="flex h-[44px] shrink-0 items-center justify-between px-4"
+          style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}
+        >
           <button
             type="button"
             onClick={() => {
@@ -182,33 +191,17 @@ export function EventEditorSheet({
           </span>
 
           <div className="flex min-w-[68px] items-center justify-end">
-            {canStartNew && hasChanges ? (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(6);
-                  onStartNew();
-                }}
-                aria-label="Add another event"
-                className="flex h-[44px] cursor-pointer items-center gap-0.5 whitespace-nowrap text-[16px] font-semibold transition-opacity active:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] rounded-[8px]"
-                style={{ color: 'var(--ios-blue)' }}
-              >
-                <Plus className="h-[17px] w-[17px]" strokeWidth={2.4} aria-hidden="true" />
-                <span>New</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(6);
-                  onClose();
-                }}
-                className="flex h-[44px] cursor-pointer items-center whitespace-nowrap text-[17px] font-semibold transition-opacity active:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] rounded-[8px]"
-                style={{ color: 'var(--ios-blue)' }}
-              >
-                Done
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(6);
+                onClose();
+              }}
+              className="flex h-[44px] cursor-pointer items-center whitespace-nowrap text-[17px] font-semibold transition-opacity active:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] rounded-[8px]"
+              style={{ color: 'var(--ios-blue)' }}
+            >
+              Done
+            </button>
           </div>
         </nav>
 
@@ -216,37 +209,34 @@ export function EventEditorSheet({
         <div className="flex flex-1 flex-col justify-between overflow-hidden pb-safe">
           {/* Hero Temperature Readout */}
           <div className="px-6 pt-2 pb-1">
-            <div className="flex items-end justify-between">
-              <div className="flex items-start leading-none tabular-nums">
-                <span
-                  className="text-[54px] font-bold tracking-[-0.04em] transition-colors duration-200"
-                  style={{ color: 'var(--ios-label)' }}
-                >
-                  {activeTemp}
-                </span>
-                <span
-                  className="mt-1.5 ml-0.5 text-[28px] font-semibold"
-                  style={{ color: theme.stroke }}
-                >
-                  °F
-                </span>
-              </div>
+              <div className="flex items-end justify-between">
+                <div className="flex items-start leading-none tabular-nums">
+                  <span
+                    className="text-[54px] font-bold tracking-[-0.04em] transition-colors duration-200"
+                    style={{ color: theme.stroke }}
+                  >
+                    {activeTemp}
+                  </span>
+                  <span
+                    className="mt-1.5 ml-0.5 text-[28px] font-semibold"
+                    style={{ color: theme.stroke }}
+                  >
+                    °F
+                  </span>
+                </div>
 
-              <div className="pb-1.5 text-right">
-                <div
-                  className="text-[15px] font-semibold tabular-nums"
-                  style={{ color: 'var(--ios-label)' }}
-                >
-                  {formatTime(activeMin)}
-                </div>
-                <div
-                  className="text-[13px] font-medium"
-                  style={{ color: theme.text }}
-                >
-                  {isBedtime ? 'Start' : getNightPhase(activeMin)} · {theme.label}
+                <div className="pb-1.5 text-right">
+                  <div
+                    className="text-[15px] font-semibold tabular-nums"
+                    style={{ color: 'var(--ios-label)' }}
+                  >
+                    {formatTime(activeMin)}
+                  </div>
+                  <div className="text-[13px] font-medium" style={{ color: theme.text }}>
+                    {isBedtime ? 'Start' : getNightPhase(activeMin)} · {theme.label}
+                  </div>
                 </div>
               </div>
-            </div>
           </div>
 
           {/* Interactive Temperature Curve */}
@@ -291,6 +281,7 @@ export function EventEditorSheet({
               onChange={onChangeTemp}
               onAction={onPrimaryAction}
               onAddNew={canStartNew ? onStartNew : undefined}
+              canAddNew={!hasChanges}
             />
           </div>
 

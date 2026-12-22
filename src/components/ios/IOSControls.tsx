@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   BEDTIME_MIN,
   MAX_EVENT_MIN,
@@ -205,7 +205,7 @@ export function IOSSlider({
 }: IOSSliderProps) {
   const [scrubbing, setScrubbing] = useState(false);
 
-  const trackInset = 24;
+  const trackInset = (24 / 393) * 100;
   const pct = (m: number) => (m - BEDTIME_MIN) / (WAKE_MIN - BEDTIME_MIN);
   const currentPct = pct(value);
 
@@ -226,7 +226,7 @@ export function IOSSlider({
           <div
             className="ios-bubble-enter pointer-events-none absolute -top-[34px] z-20 flex h-[30px] min-w-[78px] -translate-x-1/2 items-center justify-center rounded-[9px] px-2.5 text-[13px] font-semibold tracking-[-0.01em] tabular-nums"
             style={{
-              left: `clamp(48px, calc(${trackInset}px + ${currentPct} * (100% - ${trackInset * 2}px)), calc(100% - 48px))`,
+              left: `clamp(48px, calc(${trackInset}% + ${currentPct} * (100% - ${trackInset * 2}%)), calc(100% - 48px))`,
               backgroundColor: 'var(--ios-grouped-card)',
               color: 'var(--ios-label)',
               boxShadow: '0 4px 16px rgba(0,0,0,0.18), 0 0 0 0.5px var(--ios-separator)',
@@ -241,8 +241,8 @@ export function IOSSlider({
         <div
           className="pointer-events-none absolute top-1/2 h-[6px] -translate-y-1/2 rounded-full"
           style={{
-            left: trackInset,
-            right: trackInset,
+            left: `${trackInset}%`,
+            right: `${trackInset}%`,
             backgroundColor: 'var(--ios-fill)',
           }}
         >
@@ -257,13 +257,27 @@ export function IOSSlider({
           />
           {/* Endpoint anchors */}
           <span
-            className="absolute left-0 top-1/2 h-[8px] w-[8px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ backgroundColor: 'var(--ios-label-tertiary)' }}
-          />
+            className="pointer-events-none absolute left-0 top-1/2 z-20 flex h-[36px] w-[36px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+          >
+            <span
+              className="h-[10px] w-[10px] rounded-full"
+              style={{
+                backgroundColor: 'var(--ios-label)',
+                boxShadow: '0 0 0 2px var(--ios-bg)',
+              }}
+            />
+          </span>
           <span
-            className="absolute right-0 top-1/2 h-[8px] w-[8px] translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ backgroundColor: 'var(--ios-label-tertiary)' }}
-          />
+            className="pointer-events-none absolute right-0 top-1/2 z-20 flex h-[36px] w-[36px] translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+          >
+            <span
+              className="h-[10px] w-[10px] rounded-full"
+              style={{
+                backgroundColor: accentColor,
+                boxShadow: '0 0 0 2px var(--ios-bg)',
+              }}
+            />
+          </span>
         </div>
 
         {/* Native Range Input */}
@@ -272,8 +286,8 @@ export function IOSSlider({
           disabled={locked}
           className={`ios-slider absolute top-0 z-10 h-[44px] ${locked ? 'cursor-default' : ''}`}
           style={{
-            left: trackInset - 14,
-            width: `calc(100% - ${(trackInset - 14) * 2}px)`,
+            left: `calc(${trackInset}% - 14px)`,
+            width: `calc(100% - ${trackInset * 2}% + 28px)`,
           }}
           min={BEDTIME_MIN}
           max={WAKE_MIN}
@@ -306,7 +320,7 @@ export function IOSSlider({
             aria-label={`Edit event at ${formatTime(ev.min)}, ${ev.temp} degrees`}
             className="group absolute top-1/2 z-20 flex h-[36px] w-[36px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
             style={{
-              left: `calc(${trackInset}px + ${pct(ev.min)} * (100% - ${trackInset * 2}px))`,
+              left: `calc(${trackInset}% + ${pct(ev.min)} * (100% - ${trackInset * 2}%))`,
             }}
           >
             <span
@@ -325,7 +339,10 @@ export function IOSSlider({
         <div className="flex flex-col">
           <span
             className="text-[11px] font-medium"
-            style={{ color: 'var(--ios-label-secondary)' }}
+            style={{
+              color: 'var(--ios-label-secondary)',
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+            }}
           >
             Bedtime
           </span>
@@ -342,7 +359,10 @@ export function IOSSlider({
         <div className="flex flex-col items-end">
           <span
             className="text-[11px] font-medium"
-            style={{ color: 'var(--ios-label-secondary)' }}
+            style={{
+              color: 'var(--ios-label-secondary)',
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+            }}
           >
             Wake
           </span>
@@ -377,6 +397,7 @@ interface IOSWheelPickerProps {
   onChange: (temp: number) => void;
   onAction: () => void;
   onAddNew?: () => void;
+  canAddNew?: boolean;
 }
 
 export function IOSWheelPicker({
@@ -388,6 +409,7 @@ export function IOSWheelPicker({
   onChange,
   onAction,
   onAddNew,
+  canAddNew = true,
 }: IOSWheelPickerProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [scrollPos, setScrollPos] = useState(value - MIN_TEMP);
@@ -504,40 +526,24 @@ export function IOSWheelPicker({
         </div>
 
         <div className="pointer-events-auto -mr-2 flex items-center gap-0.5">
-          {actionTone === 'destructive' && onAddNew && (
-            <button
-              type="button"
-              aria-label="New event"
-              title="New event"
-              onClick={() => {
-                triggerHaptic(6);
-                onAddNew();
-              }}
-              className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
-              style={{ color: 'var(--ios-blue)' }}
-            >
-              <Plus className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          )}
-
           {!(actionTone === 'destructive' && hideDelete) && (
             <button
               type="button"
               aria-label={actionTone === 'destructive' ? actionLabel : undefined}
               title={actionTone === 'destructive' ? actionLabel : undefined}
               onClick={() => {
-                triggerHaptic(actionTone === 'destructive' ? 12 : 8);
+                triggerHaptic(actionTone === 'destructive' ? 5 : 8);
                 onAction();
               }}
               className={`flex h-[44px] cursor-pointer items-center whitespace-nowrap rounded-[8px] text-[16px] font-semibold transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] ${
                 actionTone === 'destructive' ? 'w-[44px] justify-center' : 'min-w-[44px] justify-end px-2'
               }`}
               style={{
-                color: actionTone === 'destructive' ? 'var(--ios-red)' : 'var(--ios-blue)',
+                color: actionTone === 'destructive' ? 'var(--ios-label-secondary)' : 'var(--ios-blue)',
               }}
             >
               {actionTone === 'destructive' ? (
-                <Trash2 className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
+                <X className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
               ) : (
                 actionLabel
               )}
@@ -545,6 +551,23 @@ export function IOSWheelPicker({
           )}
         </div>
       </div>
+
+      {onAddNew && (
+        <button
+          type="button"
+          aria-label="Add Event"
+          title="Add Event"
+          disabled={!canAddNew}
+          onClick={() => {
+            triggerHaptic(6);
+            onAddNew();
+          }}
+          className="pointer-events-auto absolute right-2 top-1 z-30 flex h-[36px] w-auto cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-2 text-[14px] font-semibold transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
+          style={{ color: 'var(--ios-blue)' }}
+        >
+          Add Event
+        </button>
+      )}
 
       {/* Scrollable cylindrical drum */}
       <div

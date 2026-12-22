@@ -145,6 +145,18 @@ export default function App() {
     [editingBedtime, bed, selectedEvent, draftTime, shownTemp]
   );
 
+  const handleDraftTimeChange = useCallback((min: number) => setDraftTime(min), []);
+
+  const handleDraftTempChange = useCallback((temp: number) => setDraftTemp(temp), []);
+
+  const handleCurveDrag = useCallback(
+    (min: number, temp: number) => {
+      if (!editingBedtime) setDraftTime(min);
+      setDraftTemp(temp);
+    },
+    [editingBedtime]
+  );
+
   const openEditorForBedtime = useCallback(() => {
     setEditingBedtime(true);
     setSelId(null);
@@ -168,6 +180,19 @@ export default function App() {
     setDraftTemp(null);
     setSheetOpen(true);
   }, [events]);
+
+  const handleRemoveFromList = useCallback(
+    (ev: SleepEvent) => {
+      setEvents((prev) => prev.filter((e) => e.id !== ev.id));
+      if (selId === ev.id) {
+        setSelId(null);
+        setDraftTemp(null);
+      }
+      setSaved(false);
+      showToast('Event removed', ev);
+    },
+    [selId, showToast]
+  );
 
   const handlePrimaryAction = useCallback(() => {
     if (editingBedtime) {
@@ -196,27 +221,21 @@ export default function App() {
       setSaved(false);
       showToast(`Updated · ${shownTemp}°F`);
     } else {
-      // Remove selected event with instant Undo support
-      setEvents(others);
-      setSelId(null);
-      setDraftTemp(selectedEvent.temp);
-      setSaved(false);
-      showToast('Event removed', selectedEvent);
+      handleRemoveFromList(selectedEvent);
+      setSheetOpen(false);
     }
-  }, [editingBedtime, selectedEvent, events, nextId, draftTime, shownTemp, hasChanges, others, showToast]);
-
-  const handleRemoveFromList = useCallback(
-    (ev: SleepEvent) => {
-      setEvents((prev) => prev.filter((e) => e.id !== ev.id));
-      if (selId === ev.id) {
-        setSelId(null);
-        setDraftTemp(null);
-      }
-      setSaved(false);
-      showToast('Event removed', ev);
-    },
-    [selId, showToast]
-  );
+  }, [
+    editingBedtime,
+    selectedEvent,
+    events,
+    nextId,
+    draftTime,
+    shownTemp,
+    hasChanges,
+    others,
+    showToast,
+    handleRemoveFromList,
+  ]);
 
   const handleUndoRemove = useCallback(
     (ev: SleepEvent) => {
@@ -429,12 +448,9 @@ export default function App() {
               hasChanges={hasChanges}
               isDark={isDark}
               isBedtime={editingBedtime}
-              onChangeTime={(min) => setDraftTime(min)}
-              onChangeTemp={(temp) => setDraftTemp(temp)}
-              onDragCurve={(min, temp) => {
-                if (!editingBedtime) setDraftTime(min);
-                setDraftTemp(temp);
-              }}
+              onChangeTime={handleDraftTimeChange}
+              onChangeTemp={handleDraftTempChange}
+              onDragCurve={handleCurveDrag}
               onSelectOther={openEditorForEvent}
               onStartNew={openEditorForNew}
               onPrimaryAction={handlePrimaryAction}
