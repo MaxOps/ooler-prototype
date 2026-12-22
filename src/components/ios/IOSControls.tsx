@@ -190,6 +190,7 @@ interface IOSSliderProps {
   value: number;
   others: SleepEvent[];
   accentColor: string;
+  locked?: boolean;
   onChange: (min: number) => void;
   onSelectOther: (ev: SleepEvent) => void;
 }
@@ -198,6 +199,7 @@ export function IOSSlider({
   value,
   others,
   accentColor,
+  locked = false,
   onChange,
   onSelectOther,
 }: IOSSliderProps) {
@@ -267,7 +269,8 @@ export function IOSSlider({
         {/* Native Range Input */}
         <input
           type="range"
-          className="ios-slider absolute top-0 z-10 h-[44px]"
+          disabled={locked}
+          className={`ios-slider absolute top-0 z-10 h-[44px] ${locked ? 'cursor-default' : ''}`}
           style={{
             left: trackInset - 14,
             width: `calc(100% - ${(trackInset - 14) * 2}px)`,
@@ -277,15 +280,17 @@ export function IOSSlider({
           step={STEP_MIN}
           value={value}
           onChange={handleRangeChange}
-          onPointerDown={() => setScrubbing(true)}
+          onPointerDown={() => {
+            if (!locked) setScrubbing(true);
+          }}
           onPointerUp={() => setScrubbing(false)}
           onPointerCancel={() => setScrubbing(false)}
           onKeyDown={(e) => {
-            if (/^(Arrow|Page|Home|End)/.test(e.key)) setScrubbing(true);
+            if (!locked && /^(Arrow|Page|Home|End)/.test(e.key)) setScrubbing(true);
           }}
           onKeyUp={() => setScrubbing(false)}
           onBlur={() => setScrubbing(false)}
-          aria-label="Event time"
+          aria-label={locked ? 'Bedtime fixed at 10:30 PM' : 'Event time'}
           aria-valuetext={formatTime(value)}
         />
 
@@ -368,6 +373,7 @@ interface IOSWheelPickerProps {
   actionLabel: string;
   actionTone: 'primary' | 'destructive';
   accentColor: string;
+  hideDelete?: boolean;
   onChange: (temp: number) => void;
   onAction: () => void;
   onAddNew?: () => void;
@@ -378,6 +384,7 @@ export function IOSWheelPicker({
   actionLabel,
   actionTone,
   accentColor,
+  hideDelete = false,
   onChange,
   onAction,
   onAddNew,
@@ -513,27 +520,29 @@ export function IOSWheelPicker({
             </button>
           )}
 
-          <button
-            type="button"
-            aria-label={actionTone === 'destructive' ? actionLabel : undefined}
-            title={actionTone === 'destructive' ? actionLabel : undefined}
-            onClick={() => {
-              triggerHaptic(actionTone === 'destructive' ? 12 : 8);
-              onAction();
-            }}
-            className={`flex h-[44px] cursor-pointer items-center whitespace-nowrap rounded-[8px] text-[16px] font-semibold transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] ${
-              actionTone === 'destructive' ? 'w-[44px] justify-center' : 'min-w-[44px] justify-end px-2'
-            }`}
-            style={{
-              color: actionTone === 'destructive' ? 'var(--ios-red)' : 'var(--ios-blue)',
-            }}
-          >
-            {actionTone === 'destructive' ? (
-              <Trash2 className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
-            ) : (
-              actionLabel
-            )}
-          </button>
+          {!(actionTone === 'destructive' && hideDelete) && (
+            <button
+              type="button"
+              aria-label={actionTone === 'destructive' ? actionLabel : undefined}
+              title={actionTone === 'destructive' ? actionLabel : undefined}
+              onClick={() => {
+                triggerHaptic(actionTone === 'destructive' ? 12 : 8);
+                onAction();
+              }}
+              className={`flex h-[44px] cursor-pointer items-center whitespace-nowrap rounded-[8px] text-[16px] font-semibold transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] ${
+                actionTone === 'destructive' ? 'w-[44px] justify-center' : 'min-w-[44px] justify-end px-2'
+              }`}
+              style={{
+                color: actionTone === 'destructive' ? 'var(--ios-red)' : 'var(--ios-blue)',
+              }}
+            >
+              {actionTone === 'destructive' ? (
+                <Trash2 className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
+              ) : (
+                actionLabel
+              )}
+            </button>
+          )}
         </div>
       </div>
 

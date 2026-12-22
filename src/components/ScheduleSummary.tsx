@@ -1,11 +1,9 @@
-import React from 'react';
-import { Check, ChevronRight, Moon, Plus, Sunrise, Trash2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Check, ChevronRight, Moon, Plus, Sunrise } from 'lucide-react';
 import {
   DAY_LETTER,
   DAY_NAMES,
   MAX_EVENTS,
-  MAX_TEMP,
-  MIN_TEMP,
   SleepEvent,
 } from '../types/schedule';
 import {
@@ -17,7 +15,7 @@ import {
   triggerHaptic,
 } from '../utils/schedule';
 import { CurveChart } from './CurveChart';
-import { IOSStepper, IOSSwitch } from './ios/IOSControls';
+import { IOSSwitch } from './ios/IOSControls';
 
 interface ScheduleSummaryProps {
   bed: number;
@@ -26,13 +24,208 @@ interface ScheduleSummaryProps {
   days: boolean[];
   saved: boolean;
   isDark: boolean;
-  onBedChange: (nextBed: number) => void;
   onToggleWarm: (nextWarm: boolean) => void;
   onToggleDay: (index: number) => void;
+  onOpenBedtime: () => void;
   onOpenEvent: (ev: SleepEvent) => void;
   onAddEvent: () => void;
   onRemoveEvent: (ev: SleepEvent) => void;
   onSave: () => void;
+}
+
+const REVEAL_WIDTH = 80;
+
+interface SwipeableEventRowProps {
+  ev: SleepEvent;
+  index: number;
+  isDark: boolean;
+  isOpen: boolean;
+  onSetOpen: (open: boolean) => void;
+  onOpenEvent: (ev: SleepEvent) => void;
+  onRemoveEvent: (ev: SleepEvent) => void;
+}
+
+function SwipeableEventRow({
+  ev,
+  index,
+  isDark,
+  isOpen,
+  onSetOpen,
+  onOpenEvent,
+  onRemoveEvent,
+}: SwipeableEventRowProps) {
+  const [dragOffset, setDragOffset] = useState<number | null>(null);
+  const startRef = useRef<{ x: number; y: number; base: number; locked: 'x' | 'y' | null } | null>(
+    null
+  );
+  const didSwipeRef = useRef(false);
+
+  const evTheme = getThermalTheme(ev.temp, isDark);
+  const offset = dragOffset !== null ? dragOffset : isOpen ? -REVEAL_WIDTH : 0;
+  const isDragging = dragOffset !== null;
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    didSwipeRef.current = false;
+    startRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      base: isOpen ? -REVEAL_WIDTH : 0,
+      locked: null,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = startRef.current;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    if (!start.locked) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        start.locked = 'x';
+        didSwipeRef.current = true;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if capture unavailable
+        }
+      } else {
+        start.locked = 'y';
+        return;
+      }
+    }
+
+    if (start.locked !== 'x') return;
+
+    const raw = start.base + dx;
+    let clamped: number;
+    if (raw > 0) {
+      clamped = 0;
+    } else if (raw < -REVEAL_WIDTH) {
+      // Subtle rubber-band resistance past revealed width
+      clamped = -REVEAL_WIDTH - Math.min(28, (-REVEAL_WIDTH - raw) * 0.25);
+    } else {
+      clamped = raw;
+    }
+    setDragOffset(clamped);
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = startRef.current;
+    if (!start) return;
+    if (start.locked === 'x' && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+    if (start.locked === 'x' && dragOffset !== null) {
+      const shouldOpen = dragOffset < -REVEAL_WIDTH * 0.45;
+      if (shouldOpen !== isOpen) triggerHaptic(5);
+      onSetOpen(shouldOpen);
+    }
+    startRef.current = null;
+    setDragOffset(null);
+  };
+
+  const handleRowClick = () => {
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false;
+      return;
+    }
+    if (isOpen) {
+      onSetOpen(false);
+      return;
+    }
+    triggerHaptic(6);
+    onOpenEvent(ev);
+  };
+
+  return (
+    <div
+      className="relative overflow-hidden"
+      style={{ borderBottom: '0.5px solid var(--ios-separator)' }}
+    >
+      {/* Revealed Delete Action behind row */}
+      <button
+        type="button"
+        tabIndex={isOpen ? 0 : -1}
+        aria-hidden={!isOpen}
+        aria-label={`Delete Event ${index + 1}`}
+        onClick={() => {
+          triggerHaptic(12);
+          onSetOpen(false);
+          onRemoveEvent(ev);
+        }}
+        className="absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center text-[15px] font-semibold text-white transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+        style={{
+          width: Math.max(REVEAL_WIDTH, -offset),
+          backgroundColor: 'var(--ios-red)',
+        }}
+      >
+        Delete
+      </button>
+
+      {/* Sliding foreground event row */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        className="relative z-10 select-none"
+        style={{
+          backgroundColor: 'var(--ios-grouped-card)',
+          transform: `translate3d(${offset}px, 0, 0)`,
+          transition: isDragging
+            ? 'none'
+            : 'transform 260ms cubic-bezier(0.25, 0.9, 0.3, 1)',
+          touchAction: 'pan-y',
+        }}
+      >
+        <button
+          type="button"
+          onClick={handleRowClick}
+          className="flex min-h-[58px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2 text-left transition-colors active:bg-[var(--ios-grouped-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ios-blue)]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="mx-[11px] h-[10px] w-[10px] shrink-0 rounded-full"
+              style={{ backgroundColor: evTheme.stroke }}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <div className="truncate text-[16px] font-medium leading-[1.25]">
+                Event {index + 1}
+              </div>
+              <div
+                className="text-[13px] tabular-nums"
+                style={{ color: 'var(--ios-label-secondary)' }}
+              >
+                {formatTime(ev.min)} · {getNightPhase(ev.min)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span
+              className="text-[18px] font-semibold tabular-nums"
+              style={{ color: evTheme.text }}
+            >
+              {ev.temp}°
+            </span>
+            <ChevronRight
+              className="h-[18px] w-[18px]"
+              style={{ color: 'var(--ios-label-tertiary)' }}
+              aria-hidden="true"
+            />
+          </div>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function ScheduleSummary({
@@ -42,14 +235,15 @@ export function ScheduleSummary({
   days,
   saved,
   isDark,
-  onBedChange,
   onToggleWarm,
   onToggleDay,
+  onOpenBedtime,
   onOpenEvent,
   onAddEvent,
   onRemoveEvent,
   onSave,
 }: ScheduleSummaryProps) {
+  const [openSwipeId, setOpenSwipeId] = useState<number | null>(null);
   const canAdd = events.length < MAX_EVENTS;
   const daysSummary = formatDaysSummary(days);
   const bedTheme = getThermalTheme(bed, isDark);
@@ -142,9 +336,14 @@ export function ScheduleSummary({
             className="overflow-hidden rounded-[14px]"
             style={{ backgroundColor: 'var(--ios-grouped-card)' }}
           >
-            {/* Bedtime Baseline Row with native UIStepper */}
-            <div
-              className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2"
+            {/* Bedtime Baseline Row (opens editor sheet matching event rows) */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(6);
+                onOpenBedtime();
+              }}
+              className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left transition-colors active:bg-[var(--ios-grouped-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ios-blue)]"
               style={{ borderBottom: '0.5px solid var(--ios-separator)' }}
             >
               <div className="flex min-w-0 items-center gap-3">
@@ -166,92 +365,34 @@ export function ScheduleSummary({
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <span
-                  className="min-w-[40px] text-right text-[18px] font-semibold tabular-nums"
-                  style={{ color: 'var(--ios-label)' }}
+                  className="text-[18px] font-semibold tabular-nums"
+                  style={{ color: bedTheme.text }}
                 >
                   {bed}°
                 </span>
-                <IOSStepper
-                  value={bed}
-                  min={MIN_TEMP}
-                  max={MAX_TEMP}
-                  onDecrement={() => onBedChange(Math.max(MIN_TEMP, bed - 1))}
-                  onIncrement={() => onBedChange(Math.min(MAX_TEMP, bed + 1))}
-                  decrementLabel="Lower bedtime temperature"
-                  incrementLabel="Raise bedtime temperature"
+                <ChevronRight
+                  className="h-[18px] w-[18px]"
+                  style={{ color: 'var(--ios-label-tertiary)' }}
+                  aria-hidden="true"
                 />
               </div>
-            </div>
+            </button>
 
-            {/* Intermediate Events */}
-            {events.map((ev, idx) => {
-              const evTheme = getThermalTheme(ev.temp, isDark);
-              return (
-                <div
-                  key={ev.id}
-                  className="flex min-h-[58px] items-center justify-between transition-colors active:bg-[var(--ios-grouped-card-hover)]"
-                  style={{ borderBottom: '0.5px solid var(--ios-separator)' }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(6);
-                      onOpenEvent(ev);
-                    }}
-                    className="flex flex-1 min-w-0 cursor-pointer items-center justify-between gap-2 py-2 pl-4 pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ios-blue)]"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className="h-[10px] w-[10px] shrink-0 rounded-full mx-[11px]"
-                        style={{ backgroundColor: evTheme.stroke }}
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <div className="truncate text-[16px] font-medium leading-[1.25]">
-                          Event {idx + 1}
-                        </div>
-                        <div
-                          className="text-[13px] tabular-nums"
-                          style={{ color: 'var(--ios-label-secondary)' }}
-                        >
-                          {formatTime(ev.min)} · {getNightPhase(ev.min)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span
-                        className="text-[18px] font-semibold tabular-nums"
-                        style={{ color: evTheme.text }}
-                      >
-                        {ev.temp}°
-                      </span>
-                      <ChevronRight
-                        className="h-[18px] w-[18px]"
-                        style={{ color: 'var(--ios-label-tertiary)' }}
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </button>
-
-                  {/* Accessible quick delete icon button */}
-                  <button
-                    type="button"
-                    aria-label={`Remove Event ${idx + 1}`}
-                    onClick={() => {
-                      triggerHaptic(10);
-                      onRemoveEvent(ev);
-                    }}
-                    className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full pr-1 transition-colors hover:bg-[var(--ios-fill-tertiary)] active:bg-[var(--ios-fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-red)]"
-                    style={{ color: 'var(--ios-label-tertiary)' }}
-                  >
-                    <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
-                  </button>
-                </div>
-              );
-            })}
+            {/* Intermediate Events (swipe left to reveal Delete) */}
+            {events.map((ev, idx) => (
+              <SwipeableEventRow
+                key={ev.id}
+                ev={ev}
+                index={idx}
+                isDark={isDark}
+                isOpen={openSwipeId === ev.id}
+                onSetOpen={(open) => setOpenSwipeId(open ? ev.id : null)}
+                onOpenEvent={onOpenEvent}
+                onRemoveEvent={onRemoveEvent}
+              />
+            ))}
 
             {/* Add Event Row */}
             {canAdd && (

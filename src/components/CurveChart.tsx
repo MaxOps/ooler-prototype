@@ -17,6 +17,7 @@ interface CurveChartProps {
   warmWake: boolean;
   isDark: boolean;
   compact?: boolean;
+  activeIsBedtime?: boolean;
   onSelectEvent?: (id: number) => void;
   onDragActive?: (min: number, temp: number) => void;
 }
@@ -30,6 +31,7 @@ export function CurveChart({
   warmWake,
   isDark,
   compact = false,
+  activeIsBedtime = false,
   onSelectEvent,
   onDragActive,
 }: CurveChartProps) {
@@ -66,11 +68,16 @@ export function CurveChart({
 
   const others = useMemo(
     () =>
-      geo.eventCoords.filter(
-        (c) => Math.abs(c.min - activeMin) > 0.5 || c.id !== activeId
-      ),
-    [geo.eventCoords, activeMin, activeId]
+      activeIsBedtime
+        ? geo.eventCoords
+        : geo.eventCoords.filter(
+            (c) => Math.abs(c.min - activeMin) > 0.5 || c.id !== activeId
+          ),
+    [activeIsBedtime, geo.eventCoords, activeMin, activeId]
   );
+
+  const activeX = activeIsBedtime ? padX : geo.selX;
+  const activeY = activeIsBedtime ? geo.bedY : geo.selY;
 
   const updateFromPointer = (clientX: number, clientY: number) => {
     if (!onDragActive || !svgRef.current) return;
@@ -78,11 +85,18 @@ export function CurveChart({
     const x = ((clientX - rect.left) / rect.width) * width;
     const y = ((clientY - rect.top) / rect.height) * height;
     const rawMin = geo.minForX(x);
+    const nextTemp = geo.tempForY(y);
+    if (activeIsBedtime) {
+      if (nextTemp !== activeTemp) {
+        triggerHaptic(3);
+        onDragActive(BEDTIME_MIN, nextTemp);
+      }
+      return;
+    }
     const otherEvents = shown.filter(
       (e) => !(e.id === activeId && Math.abs(e.min - activeMin) < 0.5)
     );
     const snappedMin = snapToFreeTime(rawMin, otherEvents, 0);
-    const nextTemp = geo.tempForY(y);
     if (snappedMin !== null) {
       if (snappedMin !== activeMin || nextTemp !== activeTemp) {
         triggerHaptic(3);
@@ -118,7 +132,7 @@ export function CurveChart({
             <stop offset="1" stopColor="transparent" />
           </linearGradient>
           <clipPath id={clipId}>
-            <rect x={geo.selX} y={0} width={Math.max(0, width - geo.selX)} height={height} />
+            <rect x={activeX} y={0} width={Math.max(0, width - activeX)} height={height} />
           </clipPath>
         </defs>
 
@@ -175,11 +189,15 @@ export function CurveChart({
         {/* Highlighted forward thermal zone from active event to Wake */}
         {!compact && (
           <>
-            <path d={geo.shadeArea} fill={`url(#${gradId})`} />
+            <path
+              d={activeIsBedtime ? geo.area : geo.shadeArea}
+              fill={`url(#${gradId})`}
+              clipPath={activeIsBedtime ? `url(#${clipId})` : undefined}
+            />
             <line
-              x1={geo.selX}
-              x2={geo.selX}
-              y1={geo.selY}
+              x1={activeX}
+              x2={activeX}
+              y1={activeY}
               y2={height}
               stroke={theme.stroke}
               strokeWidth="1"
@@ -210,15 +228,17 @@ export function CurveChart({
           />
         )}
 
-        {/* Bedtime anchor marker */}
-        <circle
-          cx={padX}
-          cy={geo.bedY}
-          r={compact ? 3.5 : 4}
-          fill="var(--ios-grouped-card)"
-          stroke="var(--ios-label-secondary)"
-          strokeWidth="1.75"
-        />
+        {/* Bedtime anchor marker (hidden when it is the active draggable node) */}
+        {!activeIsBedtime && (
+          <circle
+            cx={padX}
+            cy={geo.bedY}
+            r={compact ? 3.5 : 4}
+            fill="var(--ios-grouped-card)"
+            stroke="var(--ios-label-secondary)"
+            strokeWidth="1.75"
+          />
+        )}
 
         {/* Non-active event dots (clickable!) */}
         {others.map((pt) => (
@@ -280,11 +300,11 @@ export function CurveChart({
             }}
           >
             {/* Large invisible HIG hit target */}
-            <circle cx={geo.selX} cy={geo.selY} r="24" fill="transparent" />
+            <circle cx={activeX} cy={activeY} r="24" fill="transparent" />
             {/* Soft thermal halo */}
             <circle
-              cx={geo.selX}
-              cy={geo.selY}
+              cx={activeX}
+              cy={activeY}
               r={dragging ? 20 : 16}
               fill={theme.stroke}
               opacity={dragging ? 0.22 : 0.14}
@@ -292,8 +312,8 @@ export function CurveChart({
             />
             {/* Crisp white iOS knob */}
             <circle
-              cx={geo.selX}
-              cy={geo.selY}
+              cx={activeX}
+              cy={activeY}
               r={dragging ? 11.5 : 10}
               fill="#ffffff"
               stroke={theme.stroke}

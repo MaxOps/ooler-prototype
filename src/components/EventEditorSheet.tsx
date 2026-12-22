@@ -23,6 +23,7 @@ interface EventEditorSheetProps {
   eventNumber: number;
   hasChanges: boolean;
   isDark: boolean;
+  isBedtime?: boolean;
   onChangeTime: (min: number) => void;
   onChangeTemp: (temp: number) => void;
   onDragCurve: (min: number, temp: number) => void;
@@ -46,6 +47,7 @@ export function EventEditorSheet({
   eventNumber,
   hasChanges,
   isDark,
+  isBedtime = false,
   onChangeTime,
   onChangeTemp,
   onDragCurve,
@@ -78,7 +80,7 @@ export function EventEditorSheet({
 
   const theme = useMemo(() => getThermalTheme(activeTemp, isDark), [activeTemp, isDark]);
 
-  const isNew = selectedEvent === null;
+  const isNew = !isBedtime && selectedEvent === null;
   const canStartNew = !isNew && totalEvents < MAX_EVENTS;
   const actionLabel = isNew ? 'Add' : hasChanges ? 'Update' : 'Remove';
   const actionTone: 'primary' | 'destructive' = !isNew && !hasChanges ? 'destructive' : 'primary';
@@ -135,7 +137,7 @@ export function EventEditorSheet({
       <div
         role="dialog"
         aria-modal={open}
-        aria-label={isNew ? 'New sleep event' : `Edit Event ${eventNumber}`}
+        aria-label={isBedtime ? 'Edit Bedtime' : isNew ? 'New sleep event' : `Edit Event ${eventNumber}`}
         className={`relative z-10 flex h-[92%] max-h-[768px] flex-col overflow-hidden rounded-t-[26px] ${
           isDraggingSheetRef.current ? '' : 'ios-sheet-transition'
         }`}
@@ -176,7 +178,7 @@ export function EventEditorSheet({
           </button>
 
           <span className="truncate px-2 text-[17px] font-semibold tracking-[-0.02em]">
-            {isNew ? 'New Event' : `Event ${eventNumber}`}
+            {isBedtime ? 'Bedtime' : isNew ? 'New Event' : `Event ${eventNumber}`}
           </span>
 
           <div className="flex min-w-[68px] items-center justify-end">
@@ -241,7 +243,7 @@ export function EventEditorSheet({
                   className="text-[13px] font-medium"
                   style={{ color: theme.text }}
                 >
-                  {getNightPhase(activeMin)} · {theme.label}
+                  {isBedtime ? 'Start' : getNightPhase(activeMin)} · {theme.label}
                 </div>
               </div>
             </div>
@@ -252,11 +254,12 @@ export function EventEditorSheet({
             <CurveChart
               bed={bed}
               shown={shown}
-              activeId={selectedEvent?.id ?? null}
+              activeId={isBedtime ? null : selectedEvent?.id ?? null}
               activeMin={activeMin}
               activeTemp={activeTemp}
               warmWake={warm}
               isDark={isDark}
+              activeIsBedtime={isBedtime}
               onSelectEvent={(id) => {
                 const match = others.find((o) => o.id === id);
                 if (match) onSelectOther(match);
@@ -271,6 +274,7 @@ export function EventEditorSheet({
               value={activeMin}
               others={others}
               accentColor={theme.stroke}
+              locked={isBedtime}
               onChange={onChangeTime}
               onSelectOther={onSelectOther}
             />
@@ -283,6 +287,7 @@ export function EventEditorSheet({
               actionLabel={actionLabel}
               actionTone={actionTone}
               accentColor={theme.text}
+              hideDelete={isBedtime}
               onChange={onChangeTemp}
               onAction={onPrimaryAction}
               onAddNew={canStartNew ? onStartNew : undefined}

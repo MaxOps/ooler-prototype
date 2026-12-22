@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Moon, RotateCcw, Sun } from 'lucide-react';
 import {
+  BEDTIME_MIN,
   DEFAULT_SCHEDULE,
   MAX_EVENTS,
   SleepEvent,
@@ -53,6 +54,7 @@ export default function App() {
   const [saved, setSaved] = useState<boolean>(false);
 
   // Editor draft state
+  const [editingBedtime, setEditingBedtime] = useState<boolean>(false);
   const [selId, setSelId] = useState<number | null>(null);
   const [draftTime, setDraftTime] = useState<number>(() =>
     initial.events.length === 0 ? 750 : findFreeTime(initial.events)
@@ -96,22 +98,23 @@ export default function App() {
   }, []);
 
   const selectedEvent = useMemo(
-    () => events.find((e) => e.id === selId) ?? null,
-    [events, selId]
+    () => (editingBedtime ? null : events.find((e) => e.id === selId) ?? null),
+    [editingBedtime, events, selId]
   );
 
   const shownTemp = useMemo(() => {
     if (draftTemp !== null) return draftTemp;
+    if (editingBedtime) return bed;
     const before = events.filter((v) => v.min < draftTime);
     return before.length > 0 ? before[before.length - 1].temp : bed;
-  }, [draftTemp, events, draftTime, bed]);
+  }, [draftTemp, editingBedtime, events, draftTime, bed]);
 
   const others = useMemo(
     () =>
-      events
-        .filter((v) => v.id !== selId)
-        .sort((a, b) => a.min - b.min),
-    [events, selId]
+      (editingBedtime ? events : events.filter((v) => v.id !== selId)).sort(
+        (a, b) => a.min - b.min
+      ),
+    [editingBedtime, events, selId]
   );
 
   const currentDraft: SleepEvent = useMemo(
@@ -120,23 +123,38 @@ export default function App() {
   );
 
   const shown = useMemo(
-    () => [...others, currentDraft].sort((a, b) => a.min - b.min),
-    [others, currentDraft]
+    () =>
+      editingBedtime
+        ? [...events].sort((a, b) => a.min - b.min)
+        : [...others, currentDraft].sort((a, b) => a.min - b.min),
+    [editingBedtime, events, others, currentDraft]
   );
 
   const eventNumber = useMemo(() => {
+    if (editingBedtime) return 0;
     const idx = shown.findIndex((e) => e.id === currentDraft.id && e.min === currentDraft.min);
     return idx >= 0 ? idx + 1 : 1;
-  }, [shown, currentDraft]);
+  }, [editingBedtime, shown, currentDraft]);
 
   const hasChanges = useMemo(
     () =>
-      selectedEvent !== null &&
-      (selectedEvent.min !== draftTime || selectedEvent.temp !== shownTemp),
-    [selectedEvent, draftTime, shownTemp]
+      editingBedtime
+        ? shownTemp !== bed
+        : selectedEvent !== null &&
+          (selectedEvent.min !== draftTime || selectedEvent.temp !== shownTemp),
+    [editingBedtime, bed, selectedEvent, draftTime, shownTemp]
   );
 
+  const openEditorForBedtime = useCallback(() => {
+    setEditingBedtime(true);
+    setSelId(null);
+    setDraftTime(BEDTIME_MIN);
+    setDraftTemp(bed);
+    setSheetOpen(true);
+  }, [bed]);
+
   const openEditorForEvent = useCallback((ev: SleepEvent) => {
+    setEditingBedtime(false);
     setSelId(ev.id);
     setDraftTime(ev.min);
     setDraftTemp(ev.temp);
@@ -144,6 +162,7 @@ export default function App() {
   }, []);
 
   const openEditorForNew = useCallback(() => {
+    setEditingBedtime(false);
     setSelId(null);
     setDraftTime(findFreeTime(events));
     setDraftTemp(null);
@@ -151,6 +170,14 @@ export default function App() {
   }, [events]);
 
   const handlePrimaryAction = useCallback(() => {
+    if (editingBedtime) {
+      if (!hasChanges) return;
+      setBed(shownTemp);
+      setDraftTemp(shownTemp);
+      setSaved(false);
+      showToast(`Updated · ${shownTemp}°F`);
+      return;
+    }
     if (selectedEvent === null) {
       if (events.length >= MAX_EVENTS) return;
       const newEvent: SleepEvent = { id: nextId, min: draftTime, temp: shownTemp };
@@ -176,7 +203,7 @@ export default function App() {
       setSaved(false);
       showToast('Event removed', selectedEvent);
     }
-  }, [selectedEvent, events, nextId, draftTime, shownTemp, hasChanges, others, showToast]);
+  }, [editingBedtime, selectedEvent, events, nextId, draftTime, shownTemp, hasChanges, others, showToast]);
 
   const handleRemoveFromList = useCallback(
     (ev: SleepEvent) => {
@@ -205,22 +232,26 @@ export default function App() {
   );
 
   const handleCancel = useCallback(() => {
-    if (selectedEvent) {
+    if (editingBedtime) {
+      setDraftTemp(bed);
+    } else if (selectedEvent) {
       setDraftTime(selectedEvent.min);
       setDraftTemp(selectedEvent.temp);
     } else {
       setDraftTemp(null);
     }
     setSheetOpen(false);
-  }, [selectedEvent]);
+  }, [editingBedtime, bed, selectedEvent]);
 
   const handleClose = useCallback(() => {
-    if (selectedEvent) {
+    if (editingBedtime) {
+      setDraftTemp(bed);
+    } else if (selectedEvent) {
       setDraftTime(selectedEvent.min);
       setDraftTemp(selectedEvent.temp);
     }
     setSheetOpen(false);
-  }, [selectedEvent]);
+  }, [editingBedtime, bed, selectedEvent]);
 
   const handleSave = useCallback(() => {
     saveScheduleToStorage({ bed, warm, events, days, nextId });
@@ -236,6 +267,7 @@ export default function App() {
     setDays(DEFAULT_SCHEDULE.days);
     setNextId(DEFAULT_SCHEDULE.nextId);
     setSaved(false);
+    setEditingBedtime(false);
     setSelId(null);
     setDraftTime(750);
     setDraftTemp(65);
@@ -366,10 +398,6 @@ export default function App() {
                 days={days}
                 saved={saved}
                 isDark={isDark}
-                onBedChange={(nextBed) => {
-                  setBed(nextBed);
-                  setSaved(false);
-                }}
                 onToggleWarm={(nextWarm) => {
                   setWarm(nextWarm);
                   setSaved(false);
@@ -378,6 +406,7 @@ export default function App() {
                   setDays((prev) => prev.map((d, j) => (j === index ? !d : d)));
                   setSaved(false);
                 }}
+                onOpenBedtime={openEditorForBedtime}
                 onOpenEvent={openEditorForEvent}
                 onAddEvent={openEditorForNew}
                 onRemoveEvent={handleRemoveFromList}
@@ -388,21 +417,22 @@ export default function App() {
             {/* Presented Sheet View: Interactive Curve Editor */}
             <EventEditorSheet
               open={sheetOpen}
-              bed={bed}
+              bed={editingBedtime ? shownTemp : bed}
               warm={warm}
               selectedEvent={selectedEvent}
               totalEvents={events.length}
               others={others}
               shown={shown}
-              activeMin={draftTime}
+              activeMin={editingBedtime ? BEDTIME_MIN : draftTime}
               activeTemp={shownTemp}
               eventNumber={eventNumber}
               hasChanges={hasChanges}
               isDark={isDark}
+              isBedtime={editingBedtime}
               onChangeTime={(min) => setDraftTime(min)}
               onChangeTemp={(temp) => setDraftTemp(temp)}
               onDragCurve={(min, temp) => {
-                setDraftTime(min);
+                if (!editingBedtime) setDraftTime(min);
                 setDraftTemp(temp);
               }}
               onSelectOther={openEditorForEvent}
