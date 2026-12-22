@@ -273,7 +273,7 @@ export function ScheduleSummary({
         </header>
 
         {/* Overnight Curve Preview Card (tap to open editor) */}
-        <section aria-label="Overnight curve preview" className="mb-5">
+        <section aria-label="Overnight curve preview" className="mb-5 -mx-4">
           <button
             type="button"
             onClick={() => {
@@ -316,7 +316,7 @@ export function ScheduleSummary({
         </section>
 
         {/* Temperature Stages — Native iOS Inset Grouped List */}
-        <section aria-label="Temperature stages" className="mb-5">
+        <section aria-label="Temperature stages" className="mb-5 -mx-4">
           <div className="mb-1.5 flex items-baseline justify-between px-4">
             <h2
               className="text-[13px] font-normal"
@@ -457,7 +457,7 @@ export function ScheduleSummary({
         </section>
 
         {/* Active Nights — Inset Grouped Card */}
-        <section aria-label="Active nights" className="mb-2">
+        <section aria-label="Active nights" className="mb-2 -mx-4">
           <div className="mb-1.5 flex items-baseline justify-between px-4">
             <h2
               className="text-[13px] font-normal"
