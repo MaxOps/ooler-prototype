@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Check, Undo2, X } from 'lucide-react';
 import {
   BEDTIME_MIN,
   MAX_EVENT_MIN,
@@ -389,8 +389,11 @@ interface IOSWheelPickerProps {
   actionTone: 'primary' | 'destructive';
   accentColor: string;
   hideDelete?: boolean;
+  isUpdate?: boolean;
   onChange: (temp: number) => void;
   onAction: () => void;
+  onUndo?: () => void;
+  onDelete?: () => void;
   onAddNew?: () => void;
   canAddNew?: boolean;
 }
@@ -401,8 +404,11 @@ export function IOSWheelPicker({
   actionTone,
   accentColor,
   hideDelete = false,
+  isUpdate = false,
   onChange,
   onAction,
+  onUndo,
+  onDelete,
   onAddNew,
   canAddNew = true,
 }: IOSWheelPickerProps) {
@@ -520,29 +526,91 @@ export function IOSWheelPicker({
           </span>
         </div>
 
-        <div className="pointer-events-auto -mr-2 flex items-center gap-0.5">
-          {!(actionTone === 'destructive' && hideDelete) && (
-            <button
-              type="button"
-              aria-label={actionTone === 'destructive' ? actionLabel : undefined}
-              title={actionTone === 'destructive' ? actionLabel : undefined}
-              onClick={() => {
-                triggerHaptic(actionTone === 'destructive' ? 5 : 8);
-                onAction();
-              }}
-              className={`flex h-[44px] cursor-pointer items-center whitespace-nowrap rounded-[8px] text-[16px] font-semibold transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] ${
-                actionTone === 'destructive' ? 'w-[44px] justify-center' : 'min-w-[44px] justify-end px-2'
-              }`}
-              style={{
-                color: actionTone === 'destructive' ? 'var(--ios-label-secondary)' : 'var(--ios-blue)',
-              }}
-            >
-              {actionTone === 'destructive' ? (
-                <X className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
-              ) : (
-                actionLabel
+        <div className="pointer-events-auto -mr-3 flex items-center gap-0">
+          {isUpdate ? (
+            <>
+              {onUndo && (
+                <button
+                  type="button"
+                  aria-label="Undo changes"
+                  title="Undo changes"
+                  onClick={() => {
+                    triggerHaptic(5);
+                    onUndo();
+                  }}
+                  className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
+                  style={{ color: 'var(--ios-label-secondary)' }}
+                >
+                  <Undo2 className="h-[19px] w-[19px]" strokeWidth={2} aria-hidden="true" />
+                </button>
               )}
-            </button>
+              {!hideDelete && onDelete && (
+                <button
+                  type="button"
+                  aria-label="Delete event"
+                  title="Delete event"
+                  onClick={() => {
+                    triggerHaptic(5);
+                    onDelete();
+                  }}
+                  className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
+                  style={{ color: 'var(--ios-label-secondary)' }}
+                >
+                  <span
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full"
+                    style={{ border: '1.75px solid currentColor' }}
+                  >
+                    <X className="h-[15px] w-[15px]" strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label={actionLabel}
+                title={actionLabel}
+                onClick={() => {
+                  triggerHaptic(8);
+                  onAction();
+                }}
+                className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
+              >
+                <span
+                  className="flex h-[28px] w-[28px] items-center justify-center rounded-full"
+                  style={{ backgroundColor: 'var(--ios-blue)', color: '#ffffff' }}
+                >
+                  <Check className="h-[16px] w-[16px]" strokeWidth={2.75} aria-hidden="true" />
+                </span>
+              </button>
+            </>
+          ) : (
+            !(actionTone === 'destructive' && hideDelete) && (
+              <button
+                type="button"
+                aria-label={actionTone === 'destructive' ? actionLabel : undefined}
+                title={actionTone === 'destructive' ? actionLabel : undefined}
+                onClick={() => {
+                  triggerHaptic(actionTone === 'destructive' ? 5 : 8);
+                  onAction();
+                }}
+                className={`flex h-[44px] cursor-pointer items-center whitespace-nowrap rounded-[8px] text-[16px] font-semibold transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] ${
+                  actionTone === 'destructive' ? 'w-[44px] justify-center' : 'min-w-[44px] justify-end px-2'
+                }`}
+                style={{
+                  color: actionTone === 'destructive' ? 'var(--ios-label-secondary)' : 'var(--ios-blue)',
+                }}
+              >
+                {actionTone === 'destructive' ? (
+                  <span
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full"
+                    style={{ border: '1.75px solid currentColor' }}
+                  >
+                    <X className="h-[15px] w-[15px]" strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                ) : (
+                  actionLabel
+                )}
+              </button>
+            )
           )}
         </div>
       </div>
@@ -557,7 +625,7 @@ export function IOSWheelPicker({
             triggerHaptic(6);
             onAddNew();
           }}
-          className="pointer-events-auto absolute right-2 top-1 z-30 flex h-[36px] w-auto cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-2 text-[14px] font-semibold transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
+          className="pointer-events-auto absolute right-1 top-0 z-30 flex h-[44px] min-w-[44px] w-auto cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-2 text-[14px] font-semibold transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
           style={{ color: 'var(--ios-blue)' }}
         >
           + Add Event

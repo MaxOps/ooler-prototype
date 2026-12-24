@@ -199,6 +199,34 @@ export default function App() {
     [selId, showToast]
   );
 
+  const handleDeleteEvent = useCallback(() => {
+    if (!selectedEvent) return;
+    const before = others.filter((e) => e.min < selectedEvent.min);
+    const prev = before.length > 0 ? before[before.length - 1] : null;
+    setEvents(others);
+    if (prev) {
+      setEditingBedtime(false);
+      setSelId(prev.id);
+      setDraftTime(prev.min);
+      setDraftTemp(prev.temp);
+    } else {
+      setEditingBedtime(true);
+      setSelId(null);
+      setDraftTime(BEDTIME_MIN);
+      setDraftTemp(bed);
+    }
+    showToast('Event removed', selectedEvent);
+  }, [selectedEvent, others, bed, showToast]);
+
+  const handleUndoChanges = useCallback(() => {
+    if (editingBedtime) {
+      setDraftTemp(bed);
+    } else if (selectedEvent) {
+      setDraftTime(selectedEvent.min);
+      setDraftTemp(selectedEvent.temp);
+    }
+  }, [editingBedtime, bed, selectedEvent]);
+
   const handlePrimaryAction = useCallback(() => {
     if (editingBedtime) {
       if (!hasChanges) return;
@@ -223,25 +251,10 @@ export default function App() {
       setDraftTemp(updated.temp);
       showToast(`Updated · ${shownTemp}°F`);
     } else {
-      const before = others.filter((e) => e.min < selectedEvent.min);
-      const prev = before.length > 0 ? before[before.length - 1] : null;
-      setEvents(others);
-      if (prev) {
-        setEditingBedtime(false);
-        setSelId(prev.id);
-        setDraftTime(prev.min);
-        setDraftTemp(prev.temp);
-      } else {
-        setEditingBedtime(true);
-        setSelId(null);
-        setDraftTime(BEDTIME_MIN);
-        setDraftTemp(bed);
-      }
-      showToast('Event removed', selectedEvent);
+      handleDeleteEvent();
     }
   }, [
     editingBedtime,
-    bed,
     selectedEvent,
     events,
     nextId,
@@ -250,6 +263,7 @@ export default function App() {
     hasChanges,
     others,
     showToast,
+    handleDeleteEvent,
   ]);
 
   const handleUndoRemove = useCallback(
@@ -458,6 +472,8 @@ export default function App() {
               onSelectOther={openEditorForEvent}
               onStartNew={openEditorForNew}
               onPrimaryAction={handlePrimaryAction}
+              onUndoChanges={handleUndoChanges}
+              onDeleteEvent={handleDeleteEvent}
               onCancel={handleCancel}
               onClose={handleClose}
             />

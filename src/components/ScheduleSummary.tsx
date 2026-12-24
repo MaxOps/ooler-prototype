@@ -475,7 +475,7 @@ export function ScheduleSummary({
           </div>
 
           <div
-            className="flex items-center justify-between rounded-[14px] px-3 py-3"
+            className="flex items-center justify-center gap-1 rounded-[14px] px-2 py-2"
             style={{ backgroundColor: 'var(--ios-grouped-card)' }}
           >
             {days.map((on, i) => (
@@ -488,14 +488,65 @@ export function ScheduleSummary({
                   triggerHaptic(5);
                   onToggleDay(i);
                 }}
-                className="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full text-[15px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ios-grouped-card)]"
-                style={{
-                  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
-                  backgroundColor: on ? 'var(--ios-label)' : 'var(--ios-fill-secondary)',
-                  color: on ? 'var(--ios-bg)' : 'var(--ios-label-secondary)',
-                }}
+                className="group flex h-[44px] flex-1 max-w-[44px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-none"
               >
-                {DAY_LETTER[i]}
+                <span
+                  className="flex h-[36px] w-[36px] items-center justify-center rounded-full text-[15px] font-semibold transition-all duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[var(--ios-blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--ios-grouped-card)]"
+                  style={
+                    on
+                      ? isDark
+                        ? {
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+                            backgroundColor: 'rgba(255, 255, 255, 0.76)',
+                            backgroundImage:
+                              'linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.0) 60%)',
+                            color: '#1c1c1e',
+                            border: '0.5px solid rgba(255, 255, 255, 0.5)',
+                            boxShadow:
+                              'inset 0 1px 0.5px rgba(255, 255, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.28)',
+                            backdropFilter: 'blur(16px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+                          }
+                        : {
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+                            backgroundColor: 'rgba(28, 28, 32, 0.70)',
+                            backgroundImage:
+                              'linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 52%, rgba(0, 0, 0, 0.06) 100%)',
+                            color: '#ffffff',
+                            border: '0.5px solid rgba(255, 255, 255, 0.32)',
+                            boxShadow:
+                              'inset 0 1px 0.5px rgba(255, 255, 255, 0.42), inset 0 -1px 1px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.14)',
+                            backdropFilter: 'blur(16px) saturate(180%)',
+                            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+                          }
+                      : isDark
+                        ? {
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+                            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                            backgroundImage:
+                              'linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 100%)',
+                            color: 'var(--ios-label-secondary)',
+                            border: '0.5px solid rgba(255, 255, 255, 0.14)',
+                            boxShadow: 'inset 0 1px 0.5px rgba(255, 255, 255, 0.18)',
+                            backdropFilter: 'blur(12px) saturate(160%)',
+                            WebkitBackdropFilter: 'blur(12px) saturate(160%)',
+                          }
+                        : {
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+                            backgroundColor: 'rgba(120, 120, 128, 0.08)',
+                            backgroundImage:
+                              'linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.24) 100%)',
+                            color: 'var(--ios-label-secondary)',
+                            border: '0.5px solid rgba(60, 60, 67, 0.12)',
+                            boxShadow:
+                              'inset 0 1px 0.5px rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.04)',
+                            backdropFilter: 'blur(12px) saturate(160%)',
+                            WebkitBackdropFilter: 'blur(12px) saturate(160%)',
+                          }
+                  }
+                >
+                  {DAY_LETTER[i]}
+                </span>
               </button>
             ))}
           </div>

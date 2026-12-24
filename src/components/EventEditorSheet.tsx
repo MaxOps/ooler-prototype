@@ -30,6 +30,8 @@ interface EventEditorSheetProps {
   onSelectOther: (ev: SleepEvent) => void;
   onStartNew: () => void;
   onPrimaryAction: () => void;
+  onUndoChanges?: () => void;
+  onDeleteEvent?: () => void;
   onCancel: () => void;
   onClose: () => void;
 }
@@ -54,6 +56,8 @@ export function EventEditorSheet({
   onSelectOther,
   onStartNew,
   onPrimaryAction,
+  onUndoChanges,
+  onDeleteEvent,
   onCancel,
   onClose,
 }: EventEditorSheetProps) {
@@ -266,8 +270,11 @@ export function EventEditorSheet({
               actionTone={actionTone}
               accentColor={theme.text}
               hideDelete={isBedtime}
+              isUpdate={!isNew && hasChanges}
               onChange={onChangeTemp}
               onAction={onPrimaryAction}
+              onUndo={onUndoChanges}
+              onDelete={onDeleteEvent}
               onAddNew={canStartNew ? onStartNew : undefined}
               canAddNew={!hasChanges}
             />
