@@ -35,9 +35,9 @@ export function CurveChart({
   onSelectEvent,
   onDragActive,
 }: CurveChartProps) {
-  const gradId = useId();
-  const baseGradId = useId();
   const strokeGradId = useId();
+  const fadeMaskId = useId();
+  const fadeMaskGradId = useId();
   const clipId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -188,17 +188,6 @@ export function CurveChart({
         onPointerCancel={() => setDragging(false)}
       >
         <defs>
-          <linearGradient id={baseGradId} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="0"
-              stopColor={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.07)'}
-            />
-            <stop offset="1" stopColor="transparent" />
-          </linearGradient>
-          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={theme.fillTop} />
-            <stop offset="1" stopColor="transparent" />
-          </linearGradient>
           <linearGradient
             id={strokeGradId}
             gradientUnits="userSpaceOnUse"
@@ -215,6 +204,50 @@ export function CurveChart({
               />
             ))}
           </linearGradient>
+          <linearGradient
+            id={fadeMaskGradId}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1={padTop}
+            x2="0"
+            y2={height - padBottom}
+          >
+            <stop
+              offset="0"
+              stopColor={
+                compact
+                  ? isDark
+                    ? 'rgb(46,46,46)'
+                    : 'rgb(36,36,36)'
+                  : isDark
+                    ? 'rgb(82,82,82)'
+                    : 'rgb(68,68,68)'
+              }
+            />
+            <stop
+              offset="0.68"
+              stopColor={
+                compact
+                  ? isDark
+                    ? 'rgb(12,12,12)'
+                    : 'rgb(9,9,9)'
+                  : isDark
+                    ? 'rgb(22,22,22)'
+                    : 'rgb(18,18,18)'
+              }
+            />
+            <stop offset="1" stopColor="#000000" />
+          </linearGradient>
+          <mask
+            id={fadeMaskId}
+            maskUnits="userSpaceOnUse"
+            x="0"
+            y="0"
+            width={width}
+            height={height}
+          >
+            <rect x="0" y="0" width={width} height={height} fill={`url(#${fadeMaskGradId})`} />
+          </mask>
           <clipPath id={clipId}>
             <rect x={activeX} y={0} width={Math.max(0, width - activeX)} height={height} />
           </clipPath>
@@ -267,15 +300,22 @@ export function CurveChart({
           opacity={0.5}
         />
 
-        {/* Subtle overall area fill */}
-        <path d={geo.area} fill={`url(#${baseGradId})`} />
+        {/* Very subtle temperature-colored gradient fading to white/black below the curve */}
+        {compact && (
+          <path
+            d={geo.area}
+            fill={`url(#${strokeGradId})`}
+            mask={`url(#${fadeMaskId})`}
+          />
+        )}
 
         {/* Highlighted forward thermal zone from active event to Wake */}
         {!compact && (
           <>
             <path
               d={activeIsBedtime ? geo.area : geo.shadeArea}
-              fill={`url(#${gradId})`}
+              fill={`url(#${strokeGradId})`}
+              mask={`url(#${fadeMaskId})`}
               clipPath={activeIsBedtime ? `url(#${clipId})` : undefined}
             />
             <line
@@ -432,7 +472,7 @@ export function CurveChart({
               fill="var(--ios-label-secondary)"
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
-              {warmWake ? 'Warm Awake' : 'Off'} · 6:00 AM
+              Warm Awake {warmWake ? 'On' : 'Off'} · 6:00 AM
             </text>
           </>
         )}

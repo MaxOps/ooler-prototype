@@ -147,25 +147,27 @@ function SwipeableEventRow({
       className="relative overflow-hidden"
       style={{ borderBottom: '0.5px solid var(--ios-separator)' }}
     >
-      {/* Revealed Delete Action behind row */}
-      <button
-        type="button"
-        tabIndex={isOpen ? 0 : -1}
-        aria-hidden={!isOpen}
-        aria-label={`Delete Event ${index + 1}`}
-        onClick={() => {
-          triggerHaptic(12);
-          onSetOpen(false);
-          onRemoveEvent(ev);
-        }}
-        className="absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center text-[15px] font-semibold text-white transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
-        style={{
-          width: Math.max(REVEAL_WIDTH, -offset),
-          backgroundColor: 'var(--ios-red)',
-        }}
-      >
-        Delete
-      </button>
+      {/* Revealed Delete Action behind row (rendered only when swiping or open) */}
+      {(offset < 0 || isOpen) && (
+        <button
+          type="button"
+          tabIndex={isOpen ? 0 : -1}
+          aria-hidden={!isOpen}
+          aria-label={`Delete Event ${index + 1}`}
+          onClick={() => {
+            triggerHaptic(12);
+            onSetOpen(false);
+            onRemoveEvent(ev);
+          }}
+          className="absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center text-[15px] font-semibold text-white transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+          style={{
+            width: Math.max(REVEAL_WIDTH, -offset),
+            backgroundColor: 'var(--ios-red)',
+          }}
+        >
+          Delete
+        </button>
+      )}
 
       {/* Sliding foreground event row */}
       <div
@@ -175,7 +177,7 @@ function SwipeableEventRow({
         onPointerCancel={finishDrag}
         className="relative z-10 select-none"
         style={{
-          backgroundColor: 'var(--ios-grouped-card)',
+          backgroundColor: offset < 0 || isOpen ? 'var(--ios-grouped-card)' : 'transparent',
           transform: `translate3d(${offset}px, 0, 0)`,
           transition: isDragging
             ? 'none'
@@ -190,7 +192,7 @@ function SwipeableEventRow({
         >
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className="mx-[11px] h-[10px] w-[10px] shrink-0 rounded-full"
+              className="mx-[12.5px] h-[7px] w-[7px] shrink-0 rounded-full"
               style={{ backgroundColor: evTheme.stroke }}
               aria-hidden="true"
             />
@@ -209,8 +211,8 @@ function SwipeableEventRow({
 
           <div className="flex shrink-0 items-center gap-1.5">
             <span
-              className="text-[18px] font-semibold tabular-nums"
-              style={{ color: evTheme.text }}
+              className="text-[16px] font-normal tabular-nums"
+              style={{ color: 'var(--ios-label)' }}
             >
               {ev.temp}°
             </span>
@@ -244,13 +246,15 @@ export function ScheduleSummary({
   const daysSummary = formatDaysSummary(days);
   const bedTheme = getThermalTheme(bed, isDark);
 
+  const cardBg = 'transparent';
+
   return (
     <div
-      className="flex h-full flex-col overflow-hidden"
-      style={{ backgroundColor: 'var(--ios-grouped-bg)', color: 'var(--ios-label)' }}
+      className="relative flex h-full flex-col overflow-hidden"
+      style={{ backgroundColor: isDark ? '#000000' : '#ffffff', color: 'var(--ios-label)' }}
     >
       {/* Scrollable Inset Grouped Content */}
-      <div className="ios-scroll flex-1 overflow-y-auto px-4 pb-safe pt-3">
+      <div className="ios-scroll relative z-10 flex-1 overflow-y-auto px-4 pb-safe pt-3">
         {/* Native iOS Large Title Navigation Header */}
         <header className="px-1 pb-4 pt-1">
           <h1
@@ -286,18 +290,12 @@ export function ScheduleSummary({
               }
             }}
             className="block w-full cursor-pointer overflow-hidden rounded-[16px] pt-3 pb-1 text-left transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
-            style={{ backgroundColor: 'var(--ios-grouped-card)' }}
+            style={{ backgroundColor: cardBg }}
           >
-            <div className="flex items-center justify-between px-4 pb-1">
-              <span
-                className="text-[13px] font-semibold"
-                style={{ color: 'var(--ios-label-secondary)' }}
-              >
-                Temperature curve
-              </span>
+            <div className="flex items-center justify-end px-4 pb-1">
               <span
                 className="inline-flex items-center gap-0.5 text-[13px] font-medium"
-                style={{ color: 'var(--ios-blue)' }}
+                style={{ color: 'var(--ios-label-secondary)' }}
               >
                 {events.length > 0 ? 'Edit' : 'Customize'}
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -335,7 +333,7 @@ export function ScheduleSummary({
 
           <div
             className="overflow-hidden rounded-[14px]"
-            style={{ backgroundColor: 'var(--ios-grouped-card)' }}
+            style={{ backgroundColor: cardBg }}
           >
             {/* Bedtime Baseline Row (opens editor sheet matching event rows) */}
             <button
@@ -349,11 +347,11 @@ export function ScheduleSummary({
             >
               <div className="flex min-w-0 items-center gap-3">
                 <div
-                  className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px]"
-                  style={{ backgroundColor: bedTheme.soft, color: bedTheme.text }}
+                  className="flex h-[32px] w-[32px] shrink-0 items-center justify-center"
+                  style={{ color: 'var(--ios-label)' }}
                   aria-hidden="true"
                 >
-                  <Moon className="h-[17px] w-[17px]" strokeWidth={2.1} />
+                  <Moon className="h-[20px] w-[20px]" strokeWidth={1.9} />
                 </div>
                 <div className="min-w-0">
                   <div className="text-[16px] font-medium leading-[1.25]">Bedtime</div>
@@ -368,8 +366,8 @@ export function ScheduleSummary({
 
               <div className="flex shrink-0 items-center gap-1.5">
                 <span
-                  className="text-[18px] font-semibold tabular-nums"
-                  style={{ color: bedTheme.text }}
+                  className="text-[16px] font-normal tabular-nums"
+                  style={{ color: 'var(--ios-label)' }}
                 >
                   {bed}°
                 </span>
@@ -405,13 +403,13 @@ export function ScheduleSummary({
                 }}
                 className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-4 text-left transition-colors active:bg-[var(--ios-grouped-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ios-blue)]"
                 style={{
-                  color: 'var(--ios-blue)',
+                  color: 'var(--ios-label-secondary)',
                   borderBottom: '0.5px solid var(--ios-separator)',
                 }}
               >
                 <div
                   className="flex h-[28px] w-[28px] mx-[2px] shrink-0 items-center justify-center rounded-full"
-                  style={{ backgroundColor: 'rgba(0, 122, 255, 0.12)' }}
+                  style={{ backgroundColor: 'var(--ios-fill-secondary)' }}
                   aria-hidden="true"
                 >
                   <Plus className="h-[16px] w-[16px]" strokeWidth={2.5} />
@@ -424,21 +422,16 @@ export function ScheduleSummary({
             <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
               <div className="flex min-w-0 items-center gap-3">
                 <div
-                  className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px]"
-                  style={{
-                    backgroundColor: warm
-                      ? isDark
-                        ? 'rgba(255,159,10,0.2)'
-                        : 'rgba(255,149,0,0.14)'
-                      : 'var(--ios-fill-secondary)',
-                    color: warm ? 'var(--ios-orange)' : 'var(--ios-label-secondary)',
-                  }}
+                  className="flex h-[32px] w-[32px] shrink-0 items-center justify-center"
+                  style={{ color: 'var(--ios-label)' }}
                   aria-hidden="true"
                 >
-                  <Sunrise className="h-[17px] w-[17px]" strokeWidth={2.1} />
+                  <Sunrise className="h-[20px] w-[20px]" strokeWidth={1.9} />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[16px] font-medium leading-[1.25]">Warm Awake</div>
+                  <div className="text-[16px] font-medium leading-[1.25]">
+                    Warm Awake {warm ? 'On' : 'Off'}
+                  </div>
                   <div
                     className="text-[13px] tabular-nums"
                     style={{ color: 'var(--ios-label-secondary)' }}
@@ -451,7 +444,7 @@ export function ScheduleSummary({
               <IOSSwitch
                 checked={warm}
                 onChange={onToggleWarm}
-                ariaLabel="Toggle Warm Awake at 6:00 AM"
+                ariaLabel={`Warm Awake ${warm ? 'On' : 'Off'} at 6:00 AM`}
               />
             </div>
           </div>
@@ -476,7 +469,7 @@ export function ScheduleSummary({
 
           <div
             className="flex items-center justify-center gap-1 rounded-[14px] px-2 py-2"
-            style={{ backgroundColor: 'var(--ios-grouped-card)' }}
+            style={{ backgroundColor: cardBg }}
           >
             {days.map((on, i) => (
               <button
@@ -492,58 +485,19 @@ export function ScheduleSummary({
               >
                 <span
                   className="flex h-[36px] w-[36px] items-center justify-center rounded-full text-[15px] font-semibold transition-all duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[var(--ios-blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--ios-grouped-card)]"
-                  style={
-                    on
+                  style={{
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+                    backgroundColor: on
                       ? isDark
-                        ? {
-                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
-                            backgroundColor: 'rgba(255, 255, 255, 0.76)',
-                            backgroundImage:
-                              'linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.0) 60%)',
-                            color: '#1c1c1e',
-                            border: '0.5px solid rgba(255, 255, 255, 0.5)',
-                            boxShadow:
-                              'inset 0 1px 0.5px rgba(255, 255, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.28)',
-                            backdropFilter: 'blur(16px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-                          }
-                        : {
-                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
-                            backgroundColor: 'rgba(28, 28, 32, 0.70)',
-                            backgroundImage:
-                              'linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 52%, rgba(0, 0, 0, 0.06) 100%)',
-                            color: '#ffffff',
-                            border: '0.5px solid rgba(255, 255, 255, 0.32)',
-                            boxShadow:
-                              'inset 0 1px 0.5px rgba(255, 255, 255, 0.42), inset 0 -1px 1px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.14)',
-                            backdropFilter: 'blur(16px) saturate(180%)',
-                            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-                          }
+                        ? 'rgba(255, 255, 255, 0.22)'
+                        : 'rgba(60, 60, 67, 0.16)'
                       : isDark
-                        ? {
-                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
-                            backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                            backgroundImage:
-                              'linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                            color: 'var(--ios-label-secondary)',
-                            border: '0.5px solid rgba(255, 255, 255, 0.14)',
-                            boxShadow: 'inset 0 1px 0.5px rgba(255, 255, 255, 0.18)',
-                            backdropFilter: 'blur(12px) saturate(160%)',
-                            WebkitBackdropFilter: 'blur(12px) saturate(160%)',
-                          }
-                        : {
-                            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
-                            backgroundColor: 'rgba(120, 120, 128, 0.08)',
-                            backgroundImage:
-                              'linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.24) 100%)',
-                            color: 'var(--ios-label-secondary)',
-                            border: '0.5px solid rgba(60, 60, 67, 0.12)',
-                            boxShadow:
-                              'inset 0 1px 0.5px rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.04)',
-                            backdropFilter: 'blur(12px) saturate(160%)',
-                            WebkitBackdropFilter: 'blur(12px) saturate(160%)',
-                          }
-                  }
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : 'rgba(120, 120, 128, 0.06)',
+                    color: on
+                      ? 'var(--ios-label)'
+                      : 'var(--ios-label-secondary)',
+                  }}
                 >
                   {DAY_LETTER[i]}
                 </span>

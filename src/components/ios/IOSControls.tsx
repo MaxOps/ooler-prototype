@@ -95,7 +95,8 @@ export function IOSSwitch({ checked, onChange, ariaLabel }: IOSSwitchProps) {
       <span
         className="relative inline-flex h-[31px] w-[51px] items-center rounded-full transition-colors duration-200"
         style={{
-          backgroundColor: checked ? 'var(--ios-green)' : 'var(--ios-fill)',
+          backgroundColor: checked ? '#000000' : 'var(--ios-fill)',
+          boxShadow: checked ? 'inset 0 0 0 1px rgba(255,255,255,0.16)' : undefined,
         }}
       >
         <span
