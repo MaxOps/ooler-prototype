@@ -256,6 +256,9 @@ export function EventEditorSheet({
               value={activeMin}
               others={others}
               accentColor={theme.stroke}
+              isDark={isDark}
+              bedTemp={bed}
+              warmWake={warm}
               locked={isBedtime}
               onChange={onChangeTime}
               onSelectOther={onSelectOther}

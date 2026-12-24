@@ -10,7 +10,12 @@ import {
   STEP_MIN,
   WAKE_MIN,
 } from '../../types/schedule';
-import { formatTime, formatTimeCompact, triggerHaptic } from '../../utils/schedule';
+import {
+  formatTime,
+  formatTimeCompact,
+  getThermalTheme,
+  triggerHaptic,
+} from '../../utils/schedule';
 
 /* ──────────────────────────────────────────────────────────
    iOS Status Bar & Home Indicator (Desktop Device Frame Only)
@@ -186,6 +191,9 @@ interface IOSSliderProps {
   value: number;
   others: SleepEvent[];
   accentColor: string;
+  isDark: boolean;
+  bedTemp: number;
+  warmWake: boolean;
   locked?: boolean;
   onChange: (min: number) => void;
   onSelectOther: (ev: SleepEvent) => void;
@@ -195,6 +203,9 @@ export function IOSSlider({
   value,
   others,
   accentColor,
+  isDark,
+  bedTemp,
+  warmWake,
   locked = false,
   onChange,
   onSelectOther,
@@ -204,6 +215,25 @@ export function IOSSlider({
   const trackInset = (24 / 393) * 100;
   const pct = (m: number) => (m - BEDTIME_MIN) / (WAKE_MIN - BEDTIME_MIN);
   const currentPct = pct(value);
+  const futureEvents = others
+    .filter((event) => event.min > value)
+    .sort((a, b) => a.min - b.min);
+  // Wake-side end temperature, matching the curve chart (warm awake ramps to 78+)
+  const lastTemp =
+    futureEvents.length > 0 ? futureEvents[futureEvents.length - 1].temp : bedTemp;
+  const endColor = getThermalTheme(
+    warmWake ? Math.min(MAX_TEMP, Math.max(lastTemp, 78)) : lastTemp,
+    isDark
+  ).stroke;
+  const bedColor = getThermalTheme(bedTemp, isDark).stroke;
+  const forwardGradient = [
+    `${accentColor} 0%`,
+    ...futureEvents.map((event) => {
+      const position = ((pct(event.min) - currentPct) / (1 - currentPct)) * 100;
+      return `${getThermalTheme(event.temp, isDark).stroke} ${position}%`;
+    }),
+    `${endColor} 100%`,
+  ].join(', ');
 
   const handleRangeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = Math.min(MAX_EVENT_MIN, Math.max(MIN_EVENT_MIN, Number(e.target.value)));
@@ -242,13 +272,12 @@ export function IOSSlider({
             backgroundColor: 'var(--ios-fill)',
           }}
         >
-          {/* Active forward hold segment (matches curve forward shade) */}
+          {/* Forward rail reflects the selected and upcoming event temperatures. */}
           <div
             className="absolute top-0 bottom-0 right-0 rounded-full transition-[left] duration-75"
             style={{
               left: `${currentPct * 100}%`,
-              backgroundColor: accentColor,
-              opacity: 0.32,
+              background: `linear-gradient(to right, ${forwardGradient})`,
             }}
           />
           {/* Endpoint anchors */}
@@ -258,7 +287,7 @@ export function IOSSlider({
             <span
               className="h-[10px] w-[10px] rounded-full"
               style={{
-                backgroundColor: 'var(--ios-label-tertiary)',
+                backgroundColor: bedColor,
                 boxShadow: '0 0 0 2px var(--ios-bg)',
               }}
             />
@@ -269,7 +298,7 @@ export function IOSSlider({
             <span
               className="h-[10px] w-[10px] rounded-full"
               style={{
-                backgroundColor: accentColor,
+                backgroundColor: endColor,
                 boxShadow: '0 0 0 2px var(--ios-bg)',
               }}
             />
@@ -325,7 +354,7 @@ export function IOSSlider({
             <span
               className="h-[10px] w-[10px] rounded-full transition-transform duration-150 group-hover:scale-125 group-active:scale-110"
               style={{
-                backgroundColor: ev.min > value ? accentColor : 'var(--ios-label-tertiary)',
+                backgroundColor: getThermalTheme(ev.temp, isDark).stroke,
                 boxShadow: '0 0 0 2px var(--ios-bg)',
               }}
             />

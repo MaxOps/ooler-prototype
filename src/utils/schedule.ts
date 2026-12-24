@@ -80,6 +80,23 @@ export function formatDaysSummary(days: boolean[]): string {
 /** Find the first available 15-min slot prioritizing balanced spacing. */
 export function findFreeTime(events: SleepEvent[]): number {
   const taken = new Set(events.map((v) => v.min));
+  
+  // If there are events, find the last event time
+  if (events.length > 0) {
+    const lastEventTime = Math.max(...events.map(v => v.min));
+    const timeToWake = WAKE_MIN - lastEventTime;
+    
+    // If there's at least 1 hour between last event and wake time
+    if (timeToWake >= 60) {
+      // Return last event time + 1 hour
+      return lastEventTime + 60;
+    } else {
+      // Less than 1 hour between last event and wake time, use bedtime + 1 hour
+      return BEDTIME_MIN + 60;
+    }
+  }
+  
+  // If no events, use the original logic
   const preferred = [750, 840, 930, 1020];
   for (const m of preferred) {
     if (!taken.has(m)) return m;

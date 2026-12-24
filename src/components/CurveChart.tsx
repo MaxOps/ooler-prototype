@@ -280,25 +280,6 @@ export function CurveChart({
           </g>
         ))}
 
-        {/* Vertical bedtime and wake guide rules */}
-        <line
-          x1={padX}
-          x2={padX}
-          y1={compact ? 8 : 0}
-          y2={height}
-          stroke="var(--ios-separator)"
-          strokeWidth="0.75"
-          opacity={0.5}
-        />
-        <line
-          x1={width - padX}
-          x2={width - padX}
-          y1={compact ? 8 : 0}
-          y2={height}
-          stroke="var(--ios-separator)"
-          strokeWidth="0.75"
-          opacity={0.5}
-        />
 
         {/* Very subtle temperature-colored gradient fading to white/black below the curve */}
         {compact && (
