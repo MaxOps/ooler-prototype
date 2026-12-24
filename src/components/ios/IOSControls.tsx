@@ -235,7 +235,7 @@ export function IOSSlider({
 
         {/* Base Track */}
         <div
-          className="pointer-events-none absolute top-1/2 h-[6px] -translate-y-1/2 rounded-full"
+          className="pointer-events-none absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full"
           style={{
             left: `${trackInset}%`,
             right: `${trackInset}%`,
@@ -281,10 +281,13 @@ export function IOSSlider({
           type="range"
           disabled={locked}
           className={`ios-slider absolute top-0 z-10 h-[44px] ${locked ? 'cursor-default' : ''}`}
-          style={{
-            left: `calc(${trackInset}% - 14px)`,
-            width: `calc(100% - ${trackInset * 2}% + 28px)`,
-          }}
+          style={
+            {
+              left: `calc(${trackInset}% - 14px)`,
+              width: `calc(100% - ${trackInset * 2}% + 28px)`,
+              '--slider-thumb-color': accentColor,
+            } as React.CSSProperties
+          }
           min={BEDTIME_MIN}
           max={WAKE_MIN}
           step={(value - BEDTIME_MIN) % STEP_MIN === 0 ? STEP_MIN : 5}
