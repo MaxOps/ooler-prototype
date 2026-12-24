@@ -186,7 +186,7 @@ export function EventEditorSheet({
             Back
           </button>
 
-          <span className="truncate px-2 text-[17px] font-semibold tracking-[-0.02em]">
+          <span className="truncate px-2 text-[17px] font-bold font-[system-ui] tracking-[-0.02em]">
             {isBedtime ? 'Bedtime' : isNew ? 'New Event' : `Event ${eventNumber}`}
           </span>
 

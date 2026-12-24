@@ -257,7 +257,7 @@ export function IOSSlider({
             <span
               className="h-[10px] w-[10px] rounded-full"
               style={{
-                backgroundColor: 'var(--ios-label)',
+                backgroundColor: 'var(--ios-label-tertiary)',
                 boxShadow: '0 0 0 2px var(--ios-bg)',
               }}
             />
@@ -321,7 +321,7 @@ export function IOSSlider({
             <span
               className="h-[10px] w-[10px] rounded-full transition-transform duration-150 group-hover:scale-125 group-active:scale-110"
               style={{
-                backgroundColor: 'var(--ios-label)',
+                backgroundColor: ev.min > value ? accentColor : 'var(--ios-label-tertiary)',
                 boxShadow: '0 0 0 2px var(--ios-bg)',
               }}
             />
@@ -560,7 +560,7 @@ export function IOSWheelPicker({
           className="pointer-events-auto absolute right-2 top-1 z-30 flex h-[36px] w-auto cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-2 text-[14px] font-semibold transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
           style={{ color: 'var(--ios-blue)' }}
         >
-          Add Event
+          + Add Event
         </button>
       )}
 

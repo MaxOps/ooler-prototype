@@ -223,11 +223,25 @@ export default function App() {
       setDraftTemp(updated.temp);
       showToast(`Updated · ${shownTemp}°F`);
     } else {
-      handleRemoveFromList(selectedEvent);
-      setSheetOpen(false);
+      const before = others.filter((e) => e.min < selectedEvent.min);
+      const prev = before.length > 0 ? before[before.length - 1] : null;
+      setEvents(others);
+      if (prev) {
+        setEditingBedtime(false);
+        setSelId(prev.id);
+        setDraftTime(prev.min);
+        setDraftTemp(prev.temp);
+      } else {
+        setEditingBedtime(true);
+        setSelId(null);
+        setDraftTime(BEDTIME_MIN);
+        setDraftTemp(bed);
+      }
+      showToast('Event removed', selectedEvent);
     }
   }, [
     editingBedtime,
+    bed,
     selectedEvent,
     events,
     nextId,
@@ -236,7 +250,6 @@ export default function App() {
     hasChanges,
     others,
     showToast,
-    handleRemoveFromList,
   ]);
 
   const handleUndoRemove = useCallback(
