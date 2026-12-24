@@ -484,7 +484,7 @@ export function ScheduleSummary({
                 className="group flex h-[44px] flex-1 max-w-[44px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-none"
               >
                 <span
-                  className="flex h-[36px] w-[36px] items-center justify-center rounded-full text-[15px] font-semibold transition-all duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[var(--ios-blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--ios-grouped-card)]"
+                  className="flex h-[36px] w-[36px] items-center justify-center rounded-full text-[13px] font-medium transition-all duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[var(--ios-blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--ios-grouped-card)]"
                   style={{
                     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
                     backgroundColor: on
